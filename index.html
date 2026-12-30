@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RMA &amp; ASR Operations Dashboard (2026)</title>
+<script>
+  // Safe loader for CDNs (handles blocked CDN / tracking prevention on corporate laptops)
+  window.__CDN_STATUS__ = { xlsx: false, chart: false };
+  function loadScript(url, key) {
+    return new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = () => { window.__CDN_STATUS__[key] = true; resolve(true); };
+      s.onerror = () => { window.__CDN_STATUS__[key] = false; resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onload="window.__CDN_STATUS__.xlsx=true" onerror="window.__CDN_STATUS__.xlsx=false"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" onload="window.__CDN_STATUS__.chart=true" onerror="window.__CDN_STATUS__.chart=false"></script>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121930;
+    --panel-2: #182240;
+    --text: #e8eefc;
+    --muted: #9fb0d6;
+    --accent: #4ea8ff;
+    --accent-2: #2dd4bf;
+    --warn: #fbbf24;
+    --danger: #fb7185;
+    --ok: #34d399;
+    --border: rgba(255,255,255,0.09);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+  header .sub { font-size: 12px; color: var(--muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button, label.btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  button.primary { background: #2563eb; border-color: #3b82f6; font-weight: 600; }
+  button.danger { background: rgba(251,113,133,.14); border-color: rgba(251,113,133,.35); color: #fecdd3; }
+  label.btn input { display: none; }
+  .container { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+  .alert {
+    display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(251,191,36,.35); background: rgba(251,191,36,.12);
+    color: #fde68a; font-size: 12px;
+  }
+  .alert.show { display: block; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 11px; color: var(--accent-2); font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  .table-wrap { max-height: 340px; overflow: auto; border-radius: 8px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.open { background: rgba(251,191,36,.15); color: var(--warn); }
+  .pill.shipped { background: rgba(52,211,153,.15); color: var(--ok); }
+  .pill.crit { background: rgba(251,113,133,.18); color: var(--danger); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .search { width: 230px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px; font-size: 12px; }
+  .chart-fallback { font-size: 12px; color: var(--muted); padding: 12px; background: var(--panel-2); border-radius: 8px; }
+  @media print {
+    header .toolbar, .search, #alertBanner { display: none !important; }
+    body { background: #fff; color: #111; }
+    .card, .kpi { background: #fff; border-color: #ddd; color: #111; }
+  }
+
+  .drill-bar {
+    display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(78,168,255,.4); background: rgba(78,168,255,.12);
+    color: #dbeafe; font-size: 12px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .drill-bar.show { display: flex; }
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(2,6,23,.72); z-index: 50;
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    width: min(1160px, 100%); max-height: 88vh; display: flex; flex-direction: column;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { margin: 0; font-size: 15px; }
+  .modal-body { padding: 16px 18px; overflow: auto; }
+  .modal-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { background: var(--panel-2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 11px; color: var(--muted); }
+  canvas { cursor: pointer; }
+
+
+  dialog.modal-dialog {
+    padding: 0; border: none; background: transparent; max-width: min(1160px, 96vw); width: 100%;
+    max-height: 90vh; margin: auto; overflow: visible;
+  }
+  dialog.modal-dialog::backdrop {
+    background: rgba(2,6,23,.72);
+  }
+  dialog.modal-dialog:not([open]) {
+    display: none;
+  }
+
+
+  dialog.modal-dialog,
+  dialog.modal-dialog .modal,
+  dialog.modal-dialog .modal-head,
+  dialog.modal-dialog .modal-body,
+  dialog.modal-dialog h2,
+  dialog.modal-dialog th,
+  dialog.modal-dialog td,
+  dialog.modal-dialog button,
+  dialog.modal-dialog .chip {
+    color: var(--text) !important;
+  }
+  dialog.modal-dialog .chip {
+    color: #dbeafe !important;
+  }
+  dialog.modal-dialog th {
+    color: var(--muted) !important;
+  }
+  dialog.modal-dialog button {
+    background: var(--panel-2) !important;
+    border-color: var(--border) !important;
+  }
+
+  .card-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .btn-export-chart {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; cursor: pointer;
+  }
+  .btn-export-chart:hover { border-color: var(--accent); color: #dbeafe; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>RMA &amp; ASR Operations Dashboard</h1>
+    <div class="sub" id="subtitle">Auto-mapped Category from Part Number • Yearly, YTD &amp; Monthly View</div>
+  </div>
+  <div class="toolbar">
+    <select id="fYear"><option value="ALL">Year: All (YTD)</option></select>
+    <select id="fMonth"><option value="ALL">Month: All (Yearly/YTD)</option></select>
+    <select id="fCase"><option value="ALL">Case Type: All</option><option value="RMA">RMA</option><option value="ASR">ASR</option></select>
+    <select id="fStatus"><option value="ALL">Status: All</option><option value="Open">Open</option><option value="Shipped">Shipped</option></select>
+    <select id="fStation"><option value="ALL">Station: All</option></select>
+    <select id="fPic"><option value="ALL">PIC: All</option></select>
+    <button id="btnReset">Reset</button>
+    <label class="btn primary">Upload Excel/CSV<input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv" multiple /></label>
+    <select id="uploadMode" title="Mode upload bulanan">
+      <option value="replace">Mode: Replace</option>
+      <option value="append">Mode: Append (Smart Merge &amp; Dedup)</option>
+    </select>
+    <button id="btnExport">Export CSV</button>
+    <button type="button" id="btnExportAllCharts">Export All Charts</button>
+    <button id="btnPrint" onclick="window.print()">Print / PDF</button>
+    <button id="btnClear" class="danger" title="Kosongkan data untuk upload bersih">Clear Data</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="alert" id="alertBanner"></div>
+
+  <div class="drill-bar" id="drillBar">
+    <span id="drillText">Chart Drill-Down aktif</span>
+    <span style="display:flex;gap:8px;">
+      <button id="btnOpenModal" class="primary">Lihat Detail Modal</button>
+      <button id="btnClearDrill">Clear Chart Filter</button>
+    </span>
+  </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1;">
+      <strong style="font-size:13px;">Global Search:</strong>
+      <input class="search" id="mainSearchBox" placeholder="Cari RMA, Part Number, Category, Serial No, YYWW, Station, PIC, Symptom..." style="width:min(540px,100%);" />
+      <button type="button" id="btnDoSearch" class="primary">Cari</button>
+      <button type="button" id="btnClearSearch">Clear Search</button>
+    </div>
+    <span class="badge" id="searchMatchBadge"></span>
+  </div>
+
+  <div class="kpis" id="kpiGrid"></div>
+
+  <div class="card" id="yoyDashboardCard" style="margin-bottom:14px;">
+    <h3>
+      <span>Multi-Year Comparison (Otomatis Semua Tahun — RMA / ASR / Open / Shipped)</span>
+      <span class="card-actions">
+        <span class="badge" id="yoyBadge">Multi-Year Ready</span>
+        <button type="button" class="btn-export-chart" data-chart-key="yoySummary" data-slug="multi_year_summary">Export Summary PNG</button>
+        <button type="button" class="btn-export-chart" data-chart-key="yoyMonthly" data-slug="multi_year_monthly_rma_trend">Export Monthly PNG</button>
+      </span>
+    </h3>
+    <div id="yoySummaryCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px;"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start;">
+      <div id="wrapYoySummary"><canvas id="cYoySummary" height="175"></canvas></div>
+      <div id="wrapYoyMonthly"><canvas id="cYoyMonthly" height="175"></canvas></div>
+    </div>
+    <div class="table-wrap" style="max-height:260px;margin-top:12px;">
+      <table id="tYoyCompare">
+        <thead id="tYoyCompareHead">
+          <tr><th>Metric</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="note">Otomatis mendeteksi &amp; menampilkan <strong>semua tahun</strong> yang ada di data (mis. 2022, 2023, 2024, 2025, 2026, dst.) tanpa dikunci ke tahun tertentu. Kolom <em>Delta</em> &amp; <em>% YoY</em> dihitung otomatis dari <strong>2 tahun terakhir</strong> yang tersedia. Filter <em>Year</em> di header diabaikan khusus di blok ini agar perbandingan antar tahun tetap terlihat.</div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;">
+    <h3>
+      <span>Dashboard Per-Month Breakdown (RMA vs ASR &amp; Open vs Shipped)</span>
+      <span class="card-actions"><span class="badge">Click Bar to Drill-Down</span><button type="button" class="btn-export-chart" data-chart-key="monthBreakdown" data-slug="month_breakdown">Export PNG</button></span>
+    </h3>
+    <div id="wrapMonthBreakdown"><canvas id="cMonthBreakdown" height="110"></canvas></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;">
+    <h3>
+      <span>Unique RMA vs ASR Case Count (Distinct Case ID, Bukan Qty PCB)</span>
+      <span class="card-actions">
+        <span class="badge" id="caseUniqueBadge"></span>
+        <button type="button" class="btn-export-chart" data-chart-key="caseUnique" data-slug="unique_rma_asr_cases">Export PNG</button>
+      </span>
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:center;">
+      <div id="caseSummaryBoxes" style="display:grid;grid-template-columns:repeat(3,minmax(110px,1fr));gap:10px;"></div>
+      <div id="wrapCaseUnique"><canvas id="cCaseUnique" height="120"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><h3><span>Top Contributor per Model (CEI Part Number)</span> <span class="card-actions"><span class="badge">Top 10</span><button type="button" class="btn-export-chart" data-chart-key="model" data-slug="top_model_cei_pn">Export PNG</button></span></h3><div id="wrapModel"><canvas id="cModel" height="210"></canvas></div></div>
+    <div class="card">
+      <h3>
+        <span>Top Category Contribution (Bar &amp; Pie)</span>
+        <span class="card-actions">
+          <span class="badge">Auto-Mapped</span>
+          <button type="button" class="btn-export-chart" data-chart-key="cat" data-slug="top_category_pn_bar">Export Bar PNG</button>
+          <button type="button" class="btn-export-chart" data-chart-key="catPie" data-slug="top_category_pn_pie">Export Pie PNG</button>
+        </span>
+      </h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:center;">
+        <div id="wrapCat"><canvas id="cCat" height="210"></canvas></div>
+        <div id="wrapCatPie"><canvas id="cCatPie" height="210"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card"><h3><span>List Station (Current Station)</span> <span class="card-actions"><span class="badge">Open vs Shipped</span><button type="button" class="btn-export-chart" data-chart-key="station" data-slug="station_open_vs_shipped">Export PNG</button></span></h3><div id="wrapStation"><canvas id="cStation" height="200"></canvas></div></div>
+    <div class="card"><h3><span>Aging Bucket (Open Items Focus)</span> <span class="card-actions"><span class="badge">SLA Watch</span><button type="button" class="btn-export-chart" data-chart-key="aging" data-slug="aging_bucket_open">Export PNG</button></span></h3><div id="wrapAging"><canvas id="cAging" height="200"></canvas></div></div>
+    <div class="card"><h3><span>Monthly Volume &amp; Open Trend</span> <span class="card-actions"><span class="badge">YTD</span><button type="button" class="btn-export-chart" data-chart-key="month" data-slug="monthly_volume_trend">Export PNG</button></span></h3><div id="wrapMonth"><canvas id="cMonth" height="200"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;">
+    <h3>
+      <span>WIP Aging per Station &amp; PIC (Exclude Packing — Basis: Remarks / Station)</span>
+      <span class="card-actions">
+        <span class="badge" id="picStationBadge"></span>
+        <button type="button" class="btn-export-chart" data-chart-key="picStation" data-slug="wip_aging_station_pic">Export PNG</button>
+        <button type="button" class="btn-export-chart" id="btnExportPicStationXlsx">Export Excel (2 Sheets)</button>
+      </span>
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start;">
+      <div id="wrapPicStation"><canvas id="cPicStation" height="190"></canvas></div>
+      <div class="table-wrap" style="max-height:320px;">
+        <table id="tPicStation">
+          <thead>
+            <tr>
+              <th>Station (Remarks)</th>
+              <th>PIC</th>
+              <th>RMA / Cases</th>
+              <th>Board Qty</th>
+              <th>Avg Rcvd</th>
+              <th>Max Rcvd</th>
+              <th>Avg Station</th>
+              <th>Max Station</th>
+              <th>Latest Remarks</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note">Format mengacu ke sheet <strong>Remarks + PIC</strong> (exclude <strong>Packing</strong> yang sudah selesai &amp; siap kirim). <strong>Rcvd</strong> = aging sejak <code>Store Recvd From Cust</code> (fallback ke <code>Aging</code> record). <strong>Station</strong> = aging di current station (mis. <code>FCT</code> yang remarks waktunya kosong) dihitung dari <strong>tanggal paling terakhir (latest date)</strong> di remarks/kolom <strong>station lain</strong> (bukan slot station aktif), lalu fallback ke Rcvd jika tidak ada tanggal. Klik baris untuk lihat daftar RMA &amp; Serial Number.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>PIC Workload &amp; Aging Summary</h3>
+      <div class="table-wrap"><table id="tPic"><thead><tr><th>PIC</th><th>Total</th><th>Open</th><th>Avg Aging</th><th>Max Aging</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Repeat Serial Number &amp; Batch (YYWW) Watch + NDF</h3>
+      <div class="table-wrap"><table id="tRepeat"><thead><tr><th>Serial Number</th><th>Count</th><th>Part Number</th><th>YYWW</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h3>
+      <span>Open RMA Summary (Click RMA for Breakdown)</span>
+      <span class="card-actions">
+        <span class="badge" id="openRmaBadge"></span>
+        <button type="button" class="btn-export-chart" id="btnExportOpenRmaXlsx">Export Excel (2 Sheets)</button>
+      </span>
+    </h3>
+    <div class="table-wrap" style="max-height:300px;">
+      <table id="tOpenRma">
+        <thead>
+          <tr><th>RMA</th><th>Part Number</th><th>Total Qty</th><th>Station Breakdown (SN Count)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h3>
+      <span>Data Quality &amp; Drill-Down Records</span>
+      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="badge" id="dqBadge"></span>
+        <input class="search" id="searchBox" placeholder="Search RMA, PN, SN, PIC, Symptom..." />
+      </span>
+    </h3>
+    <div class="table-wrap" style="max-height:420px;">
+      <table id="tData">
+        <thead>
+          <tr><th>RMA</th><th>Case</th><th>Part Number</th><th>Category</th><th>Serial No</th><th>Station</th><th>Status</th><th>Aging</th><th>Month</th><th>PIC</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="note">Catatan: Category di-generate otomatis dari mapping Part Number bila kosong. Mendukung upload multi-file Excel (.xlsx/.xlsm/.xls) &amp; CSV (Replace/Append) tanpa instalasi software.</div>
+  </div>
+</div>
+
+<dialog class="modal-dialog" id="detailModal" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Detail Data</h2>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="btnModalExport">Export Detail CSV</button>
+        <button type="button" id="btnCloseModal">Tutup (ESC)</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-summary" id="modalSummary"></div>
+      <div id="modalStationChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+        <input class="search" id="modalSearchBox" placeholder="Filter Serial Number / Station / PIC / Symptom..." style="width:min(380px,100%);" />
+        <button type="button" id="btnModalStationReset">All Stations</button>
+      </div>
+      <div class="table-wrap" style="max-height:54vh;">
+        <table id="tModal">
+          <thead>
+            <tr>
+              <th>RMA</th><th>Case</th><th>Part Number</th><th>Category</th><th>Serial No</th>
+              <th>YYWW</th><th>Station</th><th>Status</th><th>Aging</th><th>Month</th><th>PIC</th><th>QC Visual</th><th>Symptom</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const PN_CATEGORY_RULES = [
+  { prefix: 'CE9910-0000-3124', category: 'Main Controller / PBA' },
+  { prefix: 'CE9910-0000-A002', category: 'Main Controller / PBA' },
+  { prefix: 'CE9910-0000-7620', category: 'Main Controller / PBA' },
+  { prefix: 'CE9910-0000-4088', category: 'Main Controller / PBA' },
+  { prefix: 'CE9910-0000-8370', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-3134', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-9241', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-8391', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-3589', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-2836', category: 'CE Controller Assembly' },
+  { prefix: 'CE9910-0000-3438', category: 'CE Controller Assembly' }
+];
+
+const MONTH_NAMES = [
+  '', 'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const EMBEDDED_DATA = [
+  {"RMA Number": 41281, "CRR Number": "DMR#114309", "Part Number": "CE9910-0000-3124R-G", "Customer PN": "1070108480-01 LSA (RoHS)", "Serial Number": "3525490040", "Production Date Code (YYWW)": 2549, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 11, "Aging Bucket": "8-14 Days", "Month": "December", "Month No": 12, "Year": 2026, "PIC": "ANDY", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Error Code: 18525", "Received Date": "2026-12-11", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41285, "CRR Number": "DMR#114330", "Part Number": "CE9910-0000-3124R-G", "Customer PN": "1070108480-01 LSA (RoHS)", "Serial Number": "3525490003", "Production Date Code (YYWW)": 2549, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 11, "Aging Bucket": "8-14 Days", "Month": "December", "Month No": 12, "Year": 2026, "PIC": "ANDY", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Diagnostic test for A3 Finisher Output Motor failed", "Received Date": "2026-12-11", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41060, "CRR Number": "DMR#114559", "Part Number": "CE9910-0000-A002R-G", "Customer PN": "1070131438-01", "Serial Number": "3526250016", "Production Date Code (YYWW)": 2625, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "SOBUR", "QC RMA Visual Result": "LEAD LIFTED LOC: D301", "Test Verification Result": "FAIL FCT TEST", "Customer Failure Symptom": "ENGINE_IDLE Failed", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41061, "CRR Number": "DMR#114560", "Part Number": "CE9910-0000-7620R-G", "Customer PN": "1070100815-03", "Serial Number": "3526250084", "Production Date Code (YYWW)": 2625, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "ICT", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "NURLIANA", "QC RMA Visual Result": "LEAD LIFTED LOC: D204", "Test Verification Result": "FAIL ICT TEST, D204", "Customer Failure Symptom": "Cut length media roll 1 error", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41062, "CRR Number": "DMR#114561", "Part Number": "CE9910-0000-4088R-G", "Customer PN": "1060121976-03", "Serial Number": "3526190060", "Production Date Code (YYWW)": 2619, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Packing", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "NDF", "Test Verification Result": "PASS AFTER REPROGRAM SAMBA", "Customer Failure Symptom": "Engine fail during power up", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": "2026-12-06"},
+  {"RMA Number": 41063, "CRR Number": "DMR#114563", "Part Number": "CE9910-0000-8370R-G", "Customer PN": "1070117810-02", "Serial Number": "3525460044", "Production Date Code (YYWW)": 2546, "Category": "CE Controller Assembly", "Case Type": "RMA", "Status": "Open", "Current Station": "FQA1", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "AINI", "QC RMA Visual Result": "NDF", "Test Verification Result": "FAIL ICT TEST", "Customer Failure Symptom": "Error Code: 2250435", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41278, "CRR Number": "COMPLAINT#200349048", "Part Number": "CE9910-0000-9241A-G", "Customer PN": "4120049939-005", "Serial Number": "3525100017", "Production Date Code (YYWW)": 2510, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Debug ICT", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "AGUS", "QC RMA Visual Result": "UPGRADE ECN#22386", "Test Verification Result": "", "Customer Failure Symptom": "Defective function", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41102, "CRR Number": "", "Part Number": "CE9910-0000-3589A-G", "Customer PN": "1070025988-01", "Serial Number": "3510240840", "Production Date Code (YYWW)": 0, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Packing", "Aging": 41, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Upgrade PBA 1060072876 to 1070025988", "Received Date": "2026-11-11", "Shipment Date": "", "Packing Date": "2026-12-10"},
+  {"RMA Number": 41101, "CRR Number": "", "Part Number": "CE9910-0000-2836A-G", "Customer PN": "1060013590-10", "Serial Number": "3511250014", "Production Date Code (YYWW)": 0, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "FCT", "Aging": 46, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "ZULIANI", "QC RMA Visual Result": "IMPLEMENT ECN#16336", "Test Verification Result": "", "Customer Failure Symptom": "Replace electrolytic capacitors", "Received Date": "2026-11-06", "Shipment Date": "", "Packing Date": ""},
+  {"RMA Number": 41103, "CRR Number": "", "Part Number": "CE9910-0000-3438A-G", "Customer PN": "1060025008-06", "Serial Number": "3522260120", "Production Date Code (YYWW)": 2226, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Packing", "Aging": 41, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "PCB DIRTY", "Test Verification Result": "", "Customer Failure Symptom": "Replace damaged connector", "Received Date": "2026-11-11", "Shipment Date": "", "Packing Date": "2026-12-08"}
+];
+
+let rawData = [];
+let charts = {};
+let activeDrill = null; // { type: 'model'|'category'|'station'|'aging'|'month', value: string, series?: string }
+let lastDrillRows = [];
+
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function cleanText(val) {
+  return String(val ?? '')
+    .replace(/_x000D_/g, ' ')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function mapCategoryFromPN(pn, existingCat) {
+  const cat = cleanText(existingCat);
+  if (cat && cat.toLowerCase() !== 'uncategorized') return cat;
+  const u = cleanText(pn).toUpperCase();
+  for (const rule of PN_CATEGORY_RULES) {
+    if (u.startsWith(rule.prefix.toUpperCase())) return rule.category;
+  }
+  return 'Uncategorized';
+}
+
+function computeAgingBucket(aging) {
+  const n = Number(aging);
+  if (!Number.isFinite(n) || n < 0) return 'Unknown';
+  if (n <= 7) return '0-7 Days';
+  if (n <= 14) return '8-14 Days';
+  if (n <= 21) return '15-21 Days';
+  if (n <= 30) return '22-30 Days';
+  if (n <= 60) return '30-60 Days';
+  return '>60 Days';
+}
+
+function parseDateSafe(v) {
+  if (!v) return null;
+  if (v instanceof Date && !isNaN(v)) return v;
+  if (typeof v === 'number' && window.XLSX && XLSX.SSF) {
+    const d = XLSX.SSF.parse_date_code(v);
+    if (d) return new Date(d.y, d.m - 1, d.d);
+  }
+  const s = String(v).trim();
+  const dt = new Date(s);
+  return isNaN(dt) ? null : dt;
+}
+
+function normalizeRecord(row) {
+  const pn = cleanText(row['Part Number'] ?? row['Part_Number'] ?? row['PN'] ?? '');
+  const recDate = parseDateSafe(row['Received Date'] ?? row['Received_Date']);
+  let year = Number(row['Year']);
+  let monthNo = Number(row['Month No'] ?? row['Month_No']);
+  if ((!Number.isFinite(year) || !year) && recDate) year = recDate.getFullYear();
+  if ((!Number.isFinite(monthNo) || !monthNo) && recDate) monthNo = recDate.getMonth() + 1;
+  if (!Number.isFinite(year) || !year) year = 2026;
+  if (!Number.isFinite(monthNo) || monthNo < 1 || monthNo > 12) monthNo = 0;
+
+  let monthName = cleanText(row['Month']);
+  if (!monthName && monthNo >= 1 && monthNo <= 12) monthName = MONTH_NAMES[monthNo];
+  if (!monthName) monthName = 'Unknown';
+
+  const agingRaw = row['Aging'];
+  let aging = Number(agingRaw);
+  if (!Number.isFinite(aging) && recDate) {
+    aging = Math.max(0, Math.round((Date.now() - recDate.getTime()) / 86400000));
+  }
+  if (!Number.isFinite(aging)) aging = 0;
+
+  const statusRaw = cleanText(row['Status'] || 'Open');
+  const status = /ship|close|done/i.test(statusRaw) ? 'Shipped' : 'Open';
+  const caseRaw = cleanText(row['Case Type'] || 'RMA').toUpperCase();
+  const caseType = caseRaw.includes('ASR') ? 'ASR' : 'RMA';
+
+  return {
+    'RMA Number': cleanText(row['RMA Number'] ?? row['RMA'] ?? ''),
+    'CRR Number': cleanText(row['CRR Number'] ?? ''),
+    'Part Number': pn || 'Unknown PN',
+    'Customer PN': cleanText(row['Customer PN'] ?? ''),
+    'Serial Number': cleanText(row['Serial Number'] ?? row['Serial No'] ?? ''),
+    'Production Date Code (YYWW)': cleanText(row['Production Date Code (YYWW)'] ?? row['YYWW'] ?? '0'),
+    'Category': mapCategoryFromPN(pn, row['Category'] ?? row['category'] ?? row['Product Category'] ?? row['Part Category'] ?? row['Group'] ?? ''),
+    'Case Type': caseType,
+    'Status': status,
+    'Current Station': cleanText(row['Current Station'] ?? row['Station'] ?? 'Unassigned') || 'Unassigned',
+    'Aging': aging,
+    'Aging Bucket': cleanText(row['Aging Bucket']) || computeAgingBucket(aging),
+    'Month': monthName,
+    'Month No': monthNo,
+    'Year': year,
+    'PIC': cleanText(row['PIC'] || 'UNASSIGNED') || 'UNASSIGNED',
+    'QC RMA Visual Result': cleanText(row['QC RMA Visual Result'] ?? ''),
+    'Test Verification Result': cleanText(row['Test Verification Result'] ?? ''),
+    'Customer Failure Symptom': cleanText(row['Customer Failure Symptom'] ?? ''),
+    'Remarks': cleanText(row['Remarks'] ?? ''),
+    'Received Date': recDate ? recDate.toISOString().slice(0, 10) : cleanText(row['Received Date'] ?? ''),
+    '_stationCols': Object.fromEntries(
+      Object.entries(row || {})
+        .filter(([k, v]) => {
+          if (v === null || v === undefined || String(v).trim() === '') return false;
+          const kl = String(k).toLowerCase();
+          if (['received date', 'received_date', 'store recvd from cust', 'shipment date', 'packing date', 'aging', 'status', 'pic', 'year', 'month', 'month no'].includes(kl)) return false;
+          return /remark|station|ict|fct|fqa|debug|rework|verify|verification|qc|date|time|hist|log/i.test(kl);
+        })
+        .map(([k, v]) => [String(k), cleanText(v)])
+    )
+  };
+}
+
+function showAlert(msg) {
+  const el = document.getElementById('alertBanner');
+  el.textContent = msg;
+  el.classList.toggle('show', Boolean(msg));
+}
+
+function populateFilters() {
+  const years = [...new Set(rawData.map(d => d.Year))].sort((a,b) => b - a);
+  const months = [...new Set(rawData.map(d => d.Month))].filter(Boolean);
+  const stations = [...new Set(rawData.map(d => d['Current Station']))].sort();
+  const pics = [...new Set(rawData.map(d => d.PIC))].sort();
+
+  const fill = (id, defLabel, vals) => {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = `<option value="ALL">${escapeHtml(defLabel)}</option>` +
+      vals.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    else sel.value = 'ALL';
+  };
+
+  fill('fYear', 'Year: All (YTD)', years);
+  fill('fMonth', 'Month: All (Yearly/YTD)', months);
+  fill('fStation', 'Station: All', stations);
+  fill('fPic', 'PIC: All', pics);
+}
+
+function getFilteredData() {
+  const y = document.getElementById('fYear').value;
+  const m = document.getElementById('fMonth').value;
+  const c = document.getElementById('fCase').value;
+  const s = document.getElementById('fStatus').value;
+  const st = document.getElementById('fStation').value;
+  const p = document.getElementById('fPic').value;
+  const tokens = getActiveSearchTokens();
+
+  return rawData.filter(d => {
+    if (y !== 'ALL' && String(d.Year) !== y) return false;
+    if (m !== 'ALL' && d.Month !== m) return false;
+    if (c !== 'ALL' && d['Case Type'] !== c) return false;
+    if (s !== 'ALL' && d.Status !== s) return false;
+    if (st !== 'ALL' && d['Current Station'] !== st) return false;
+    if (p !== 'ALL' && d.PIC !== p) return false;
+    if (tokens.length && !matchesSearchTokens(d, tokens)) return false;
+    if (activeDrill) {
+      if (activeDrill.type === 'model' && d['Part Number'] !== activeDrill.value) return false;
+      if (activeDrill.type === 'category' && d.Category !== activeDrill.value) return false;
+      if (activeDrill.type === 'station') {
+        if (d['Current Station'] !== activeDrill.value) return false;
+        if (activeDrill.series && d.Status !== activeDrill.series) return false;
+      }
+      if (activeDrill.type === 'aging') {
+        if (d.Status !== 'Open' || d['Aging Bucket'] !== activeDrill.value) return false;
+      }
+      if (activeDrill.type === 'month') {
+        if (d.Month !== activeDrill.value) return false;
+        if (activeDrill.series === 'Open' && d.Status !== 'Open') return false;
+      }
+    }
+    return true;
+  });
+}
+
+
+function getYoYBaseData() {
+  const m = document.getElementById('fMonth').value;
+  const c = document.getElementById('fCase').value;
+  const s = document.getElementById('fStatus').value;
+  const st = document.getElementById('fStation').value;
+  const p = document.getElementById('fPic').value;
+  const tokens = getActiveSearchTokens();
+
+  return rawData.filter(d => {
+    if (m !== 'ALL' && d.Month !== m) return false;
+    if (c !== 'ALL' && d['Case Type'] !== c) return false;
+    if (s !== 'ALL' && d.Status !== s) return false;
+    if (st !== 'ALL' && d['Current Station'] !== st) return false;
+    if (p !== 'ALL' && d.PIC !== p) return false;
+    if (tokens.length && !matchesSearchTokens(d, tokens)) return false;
+    return true;
+  });
+}
+
+function calcYearStats(rows) {
+  const rmaRows = rows.filter(r => r['Case Type'] === 'RMA');
+  const asrRows = rows.filter(r => r['Case Type'] === 'ASR');
+  const openRows = rows.filter(r => r.Status === 'Open');
+  const shippedRows = rows.filter(r => r.Status === 'Shipped');
+  const uniqueRma = new Set(rmaRows.map(r => String(r['RMA Number'] || '').trim()).filter(Boolean));
+  const uniqueAsr = new Set(asrRows.map(r => String(r['RMA Number'] || '').trim()).filter(Boolean));
+  return {
+    total: rows.length,
+    rma: rmaRows.length,
+    asr: asrRows.length,
+    open: openRows.length,
+    shipped: shippedRows.length,
+    uniqueRma: uniqueRma.size,
+    uniqueAsr: uniqueAsr.size
+  };
+}
+
+function formatDeltaPct(curr, prev) {
+  const delta = curr - prev;
+  const sign = delta > 0 ? '+' : '';
+  if (prev === 0) {
+    return { deltaText: `${sign}${delta}`, pctText: curr > 0 ? 'NEW' : '0.0%', isUp: delta > 0 };
+  }
+  const pct = ((delta / prev) * 100).toFixed(1);
+  return { deltaText: `${sign}${delta}`, pctText: `${sign}${pct}%`, isUp: delta > 0 };
+}
+
+function renderYoYComparison() {
+  const baseRows = getYoYBaseData();
+  const yearsAll = [...new Set(baseRows.map(r => Number(r.Year)).filter(Boolean))].sort((a, b) => a - b);
+
+  const badge = document.getElementById('yoyBadge');
+  if (badge) {
+    badge.textContent = yearsAll.length ? `Years: ${yearsAll.join(', ')} (${yearsAll.length} thn)` : 'No Year Data';
+  }
+
+  const yearBuckets = yearsAll.map(y => {
+    const rows = baseRows.filter(r => Number(r.Year) === y);
+    return { year: y, rows, stats: calcYearStats(rows) };
+  });
+
+  // Dynamically compare latest year vs previous available year (if >= 2 years)
+  const hasPrev = yearBuckets.length >= 2;
+  const currB = yearBuckets.length ? yearBuckets[yearBuckets.length - 1] : { year: '-', rows: [], stats: calcYearStats([]) };
+  const prevB = hasPrev ? yearBuckets[yearBuckets.length - 2] : { year: '-', rows: [], stats: calcYearStats([]) };
+
+  const cardsEl = document.getElementById('yoySummaryCards');
+  if (cardsEl) {
+    const buildSub = (currVal, prevVal) => {
+      if (!hasPrev) return `Data saat ini hanya tahun ${currB.year}`;
+      const d = formatDeltaPct(currVal, prevVal);
+      return `${currB.year} vs ${prevB.year}: ${d.deltaText} (${d.pctText})`;
+    };
+
+    const cards = [
+      {
+        label: hasPrev ? `Total RMA (${prevB.year} vs ${currB.year})` : `Total RMA (${currB.year})`,
+        main: hasPrev ? `${prevB.stats.rma} vs ${currB.stats.rma}` : `${currB.stats.rma}`,
+        sub: buildSub(currB.stats.rma, prevB.stats.rma),
+        col: '#4ea8ff',
+        rows: baseRows.filter(r => r['Case Type'] === 'RMA'),
+        title: `All-Years RMA (${yearsAll.join(', ')})`
+      },
+      {
+        label: hasPrev ? `Total ASR (${prevB.year} vs ${currB.year})` : `Total ASR (${currB.year})`,
+        main: hasPrev ? `${prevB.stats.asr} vs ${currB.stats.asr}` : `${currB.stats.asr}`,
+        sub: buildSub(currB.stats.asr, prevB.stats.asr),
+        col: '#a78bfa',
+        rows: baseRows.filter(r => r['Case Type'] === 'ASR'),
+        title: `All-Years ASR (${yearsAll.join(', ')})`
+      },
+      {
+        label: hasPrev ? `Total PCB (${prevB.year} vs ${currB.year})` : `Total PCB (${currB.year})`,
+        main: hasPrev ? `${prevB.stats.total} vs ${currB.stats.total}` : `${currB.stats.total}`,
+        sub: buildSub(currB.stats.total, prevB.stats.total),
+        col: '#2dd4bf',
+        rows: baseRows,
+        title: `All-Years Total PCB (${yearsAll.join(', ')})`
+      },
+      {
+        label: hasPrev ? `Open Backlog (${prevB.year} vs ${currB.year})` : `Open Backlog (${currB.year})`,
+        main: hasPrev ? `${prevB.stats.open} vs ${currB.stats.open}` : `${currB.stats.open}`,
+        sub: buildSub(currB.stats.open, prevB.stats.open),
+        col: '#fbbf24',
+        rows: baseRows.filter(r => r.Status === 'Open'),
+        title: `All-Years Open Backlog (${yearsAll.join(', ')})`
+      }
+    ];
+    cardsEl.innerHTML = cards.map((c, i) => `
+      <div class="yoy-kpi-card" data-yoy-idx="${i}" style="background:var(--panel-2);border:1px solid var(--border);border-left:4px solid ${c.col};border-radius:10px;padding:11px 13px;cursor:pointer;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">${escapeHtml(c.label)}</div>
+        <div style="font-size:20px;font-weight:700;margin-top:4px;">${escapeHtml(c.main)}</div>
+        <div style="font-size:11px;color:${c.col};margin-top:3px;font-weight:600;">${escapeHtml(c.sub)}</div>
+      </div>
+    `).join('');
+    cardsEl.querySelectorAll('.yoy-kpi-card').forEach(el => {
+      el.addEventListener('click', () => {
+        const c = cards[Number(el.getAttribute('data-yoy-idx'))];
+        if (c) openDetailModal(c.title, c.rows, 'ALL');
+      });
+    });
+  }
+
+  const metrics = [
+    { key: 'rma', label: 'RMA Records' },
+    { key: 'asr', label: 'ASR Records' },
+    { key: 'total', label: 'Total Records (PCB)' },
+    { key: 'uniqueRma', label: 'Unique RMA Cases' },
+    { key: 'uniqueAsr', label: 'Unique ASR Cases' },
+    { key: 'open', label: 'Open Items' },
+    { key: 'shipped', label: 'Shipped Items' }
+  ];
+
+  const yearPalette = ['#64748b', '#94a3b8', '#a78bfa', '#fbbf24', '#2dd4bf', '#4ea8ff', '#fb7185', '#34d399', '#f472b6', '#38bdf8'];
+  const getYearColor = (idx, total) => {
+    // Highlight latest year in bright blue
+    if (idx === total - 1) return '#4ea8ff';
+    return yearPalette[idx % yearPalette.length];
+  };
+
+  upsertChart('yoySummary', 'cYoySummary', 'wrapYoySummary', {
+    type: 'bar',
+    data: {
+      labels: metrics.map(m => m.label),
+      datasets: yearBuckets.map((b, idx) => ({
+        label: String(b.year),
+        data: metrics.map(m => b.stats[m.key]),
+        backgroundColor: getYearColor(idx, yearBuckets.length),
+        borderRadius: 4
+      }))
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#9fb0d6', maxRotation: 25 } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6', precision: 0 } }
+      }
+    }
+  }, (label) => {
+    const m = metrics.find(x => x.label === label);
+    const rows = baseRows.filter(r => {
+      if (!m) return true;
+      if (m.key === 'rma' || m.key === 'uniqueRma') return r['Case Type'] === 'RMA';
+      if (m.key === 'asr' || m.key === 'uniqueAsr') return r['Case Type'] === 'ASR';
+      if (m.key === 'open') return r.Status === 'Open';
+      if (m.key === 'shipped') return r.Status === 'Shipped';
+      return true;
+    });
+    openDetailModal(`Multi-Year Drill-Down: ${label} (${yearsAll.join(', ')})`, rows, 'ALL');
+  });
+
+  const monthsShort = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  upsertChart('yoyMonthly', 'cYoyMonthly', 'wrapYoyMonthly', {
+    type: 'line',
+    data: {
+      labels: monthsShort,
+      datasets: yearBuckets.map((b, idx) => {
+        const col = getYearColor(idx, yearBuckets.length);
+        return {
+          label: `RMA ${b.year}`,
+          data: monthsShort.map((_, i) => b.rows.filter(r => Number(r['Month No']) === i + 1 && r['Case Type'] === 'RMA').length),
+          borderColor: col,
+          backgroundColor: col,
+          tension: 0.3
+        };
+      })
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#9fb0d6' } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6', precision: 0 } }
+      }
+    }
+  }, (label) => {
+    const idx = monthsShort.indexOf(label);
+    const mName = idx >= 0 ? MONTH_NAMES[idx + 1] : '';
+    const rows = baseRows.filter(r => !mName || r.Month === mName);
+    openDetailModal(`Multi-Year Monthly Trend: ${label} (${yearsAll.join(', ')})`, rows, 'ALL');
+  });
+
+  // Dynamic table header for ALL years found + Delta/YoY for latest 2 years
+  const thead = document.getElementById('tYoyCompareHead');
+  const tbody = document.querySelector('#tYoyCompare tbody');
+  if (thead) {
+    const yearCols = yearBuckets.map(b => `<th>${escapeHtml(b.year)}</th>`).join('');
+    const deltaCols = hasPrev
+      ? `<th>Delta (${escapeHtml(currB.year)} - ${escapeHtml(prevB.year)})</th><th>% YoY</th>`
+      : '';
+    thead.innerHTML = `<tr><th>Metric</th>${yearCols}${deltaCols}</tr>`;
+  }
+  if (tbody) {
+    tbody.innerHTML = metrics.map(m => {
+      const valsHtml = yearBuckets.map(b => `<td>${b.stats[m.key]}</td>`).join('');
+      let deltaHtml = '';
+      if (hasPrev) {
+        const d = formatDeltaPct(currB.stats[m.key], prevB.stats[m.key]);
+        const deltaColor = m.key === 'open'
+          ? (d.isUp ? 'var(--danger)' : 'var(--ok)')
+          : (d.isUp ? 'var(--accent-2)' : 'var(--muted)');
+        deltaHtml = `<td style="color:${deltaColor};font-weight:600;">${escapeHtml(d.deltaText)}</td><td style="color:${deltaColor};font-weight:600;">${escapeHtml(d.pctText)}</td>`;
+      }
+      return `<tr><td><strong>${escapeHtml(m.label)}</strong></td>${valsHtml}${deltaHtml}</tr>`;
+    }).join('');
+  }
+}
+
+function renderKPIs(rows) {
+  const total = rows.length;
+  const openRows = rows.filter(r => r.Status === 'Open');
+  const openCnt = openRows.length;
+  const shippedCnt = total - openCnt;
+  const rmaCnt = rows.filter(r => r['Case Type'] === 'RMA').length;
+  const asrCnt = total - rmaCnt;
+  const ndfCnt = rows.filter(r => /\bNDF\b/i.test(r['QC RMA Visual Result'])).length;
+  const avgOpenAging = openCnt ? (openRows.reduce((a,b) => a + Number(b.Aging || 0), 0) / openCnt).toFixed(1) : '0.0';
+  const critCnt = openRows.filter(r => Number(r.Aging || 0) > 30).length;
+
+  const kpis = [
+    { label: 'Total Records', val: total, hint: `RMA: ${rmaCnt} • ASR: ${asrCnt}` },
+    { label: 'Open Backlog', val: openCnt, hint: `Shipped: ${shippedCnt}` },
+    { label: 'Avg Open Aging', val: `${avgOpenAging}d`, hint: 'Open items only' },
+    { label: '>30 Days Watch', val: critCnt, hint: 'Escalation focus' },
+    { label: 'NDF Visual', val: ndfCnt, hint: total ? `${((ndfCnt/total)*100).toFixed(1)}% of total` : '0.0%' }
+  ];
+
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+    <div class="kpi">
+      <div class="label">${escapeHtml(k.label)}</div>
+      <div class="val">${escapeHtml(k.val)}</div>
+      <div class="hint">${escapeHtml(k.hint)}</div>
+    </div>
+  `).join('');
+}
+
+let modalBaseTitle = 'Detail Data';
+let modalActiveStation = 'ALL';
+
+function renderModalRows() {
+  const q = (document.getElementById('modalSearchBox')?.value || '').trim().toLowerCase();
+  const rows = lastDrillRows.filter(r => {
+    if (modalActiveStation !== 'ALL' && (r['Current Station'] || 'Unassigned') !== modalActiveStation) return false;
+    if (!q) return true;
+    const hay = [
+      r['RMA Number'], r['Case Type'], r['Part Number'], r.Category,
+      r['Serial Number'], r['Production Date Code (YYWW)'], r['Current Station'],
+      r.Status, r.Month, r.PIC, r['QC RMA Visual Result'], r['Customer Failure Symptom']
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  document.getElementById('modalTitle').textContent = `${modalBaseTitle} (${rows.length} / ${lastDrillRows.length} records)`;
+  document.querySelector('#tModal tbody').innerHTML = rows.slice(0, 500).map(r => {
+    const ag = Number(r.Aging || 0);
+    const pillClass = r.Status !== 'Open' ? 'shipped' : (ag > 30 ? 'crit' : 'open');
+    return `
+      <tr>
+        <td>${escapeHtml(r['RMA Number'])}</td>
+        <td>${escapeHtml(r['Case Type'])}</td>
+        <td>${escapeHtml(r['Part Number'])}</td>
+        <td>${escapeHtml(r.Category)}</td>
+        <td><strong>${escapeHtml(r['Serial Number'] || '-')}</strong></td>
+        <td>${escapeHtml(r['Production Date Code (YYWW)'])}</td>
+        <td><span class="pill open">${escapeHtml(r['Current Station'])}</span></td>
+        <td><span class="pill ${pillClass}">${escapeHtml(r.Status)}</span></td>
+        <td>${ag}d</td>
+        <td>${escapeHtml(r.Month)}</td>
+        <td>${escapeHtml(r.PIC)}</td>
+        <td>${escapeHtml(r['QC RMA Visual Result'])}</td>
+        <td>${escapeHtml(r['Customer Failure Symptom'])}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="13">No detail records</td></tr>';
+}
+
+function openDetailModal(title, rows, initialStation = 'ALL') {
+  lastDrillRows = rows;
+  modalBaseTitle = title;
+  modalActiveStation = initialStation;
+
+  const modalSearch = document.getElementById('modalSearchBox');
+  if (modalSearch) modalSearch.value = '';
+
+  const openCnt = rows.filter(r => r.Status === 'Open').length;
+  const avgAg = rows.length ? (rows.reduce((a,b) => a + Number(b.Aging || 0), 0) / rows.length).toFixed(1) : '0.0';
+  const ndfCnt = rows.filter(r => /\bNDF\b/i.test(r['QC RMA Visual Result'])).length;
+  document.getElementById('modalSummary').innerHTML = [
+    `<span class="chip">Total: ${rows.length}</span>`,
+    `<span class="chip">Open: ${openCnt}</span>`,
+    `<span class="chip">Shipped: ${rows.length - openCnt}</span>`,
+    `<span class="chip">Avg Aging: ${avgAg}d</span>`,
+    `<span class="chip">NDF: ${ndfCnt}</span>`
+  ].join('');
+
+  // Station summary chips (clickable to filter SN by station)
+  const stMap = new Map();
+  for (const r of rows) {
+    const st = r['Current Station'] || 'Unassigned';
+    stMap.set(st, (stMap.get(st) || 0) + 1);
+  }
+  const stEntries = [...stMap.entries()].sort((a,b) => b[1] - a[1]);
+  const chipWrap = document.getElementById('modalStationChips');
+  if (chipWrap) {
+    chipWrap.innerHTML = stEntries.map(([st, cnt]) => {
+      const active = modalActiveStation === st;
+      const style = active
+        ? 'background:#2563eb;border-color:#60a5fa;color:#fff;'
+        : 'background:var(--panel-2);border-color:var(--border);color:#dbeafe;';
+      return `<button type="button" class="modal-st-chip" data-st="${escapeHtml(st)}" style="${style}padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;">${escapeHtml(st)}: ${cnt} SN</button>`;
+    }).join('');
+
+    chipWrap.querySelectorAll('.modal-st-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.getAttribute('data-st');
+        modalActiveStation = modalActiveStation === st ? 'ALL' : st;
+        openDetailModal(modalBaseTitle, lastDrillRows, modalActiveStation);
+      });
+    });
+  }
+
+  renderModalRows();
+
+  const modal = document.getElementById('detailModal');
+  modal.classList.add('show');
+  if (typeof modal.showModal === 'function' && !modal.open) {
+    try { modal.showModal(); } catch (_) {}
+  }
+  const closeBtn = document.getElementById('btnCloseModal');
+  if (closeBtn) closeBtn.focus({ preventScroll: true });
+}
+
+function updateDrillBar(rows) {
+  const bar = document.getElementById('drillBar');
+  if (!activeDrill) {
+    bar.classList.remove('show');
+    return;
+  }
+  const label = `${activeDrill.type.toUpperCase()}: ${activeDrill.value}${activeDrill.series ? ' (' + activeDrill.series + ')' : ''}`;
+  document.getElementById('drillText').textContent = `Filter chart aktif → ${label} • ${rows.length} baris`;
+  bar.classList.add('show');
+}
+
+function applyChartDrill(type, value, series = '') {
+  activeDrill = { type, value, series };
+  const filtered = getFilteredData();
+  updateDrillBar(filtered);
+  renderKPIs(filtered);
+  renderTables(filtered);
+  const title = `Detail ${type.toUpperCase()}: ${value}${series ? ' - ' + series : ''}`;
+  openDetailModal(title, filtered);
+}
+
+const dataLabelsPlugin = {
+  id: 'inlineDataLabels',
+  afterDatasetsDraw(chart) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+
+    const chartType = chart.config.type;
+    chart.data.datasets.forEach((ds, dsIdx) => {
+      const meta = chart.getDatasetMeta(dsIdx);
+      if (!meta || meta.hidden) return;
+      meta.data.forEach((el, idx) => {
+        const val = ds.data[idx];
+        if (val === null || val === undefined || Number(val) === 0) return;
+
+        if (chartType === 'doughnut' || chartType === 'pie') {
+          const total = ds.data.reduce((a, b) => a + (Number(b) || 0), 0);
+          const pct = total ? ((Number(val) / total) * 100).toFixed(0) : 0;
+          const pos = el.tooltipPosition();
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${val} (${pct}%)`, pos.x, pos.y);
+          ctx.textBaseline = 'bottom';
+        } else if (chartType === 'line') {
+          ctx.fillStyle = ds.borderColor || '#e8eefc';
+          ctx.fillText(String(val), el.x, el.y - 6);
+        } else {
+          // bar (including stacked)
+          const pos = el.tooltipPosition();
+          const isStacked = Boolean(chart.options?.scales?.y?.stacked);
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = isStacked ? 'middle' : 'bottom';
+          const yPos = isStacked ? (el.y + el.base) / 2 : el.y - 4;
+          ctx.save();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(11, 16, 32, 0.72)';
+          ctx.strokeText(String(val), pos.x, yPos);
+          ctx.fillText(String(val), pos.x, yPos);
+          ctx.restore();
+          ctx.textBaseline = 'bottom';
+        }
+      });
+    });
+    ctx.restore();
+  }
+};
+if (window.Chart && Chart.register) {
+  Chart.register(dataLabelsPlugin);
+}
+
+function upsertChart(key, canvasId, wrapId, config, onSliceClick) {
+  const wrap = document.getElementById(wrapId);
+  if (!window.Chart) {
+    wrap.innerHTML = `<div class="chart-fallback">Chart.js tidak termuat (CDN diblokir/offline). Tabel &amp; filter tetap aktif.</div>`;
+    return;
+  }
+  if (!document.getElementById(canvasId)) {
+    wrap.innerHTML = `<canvas id="${canvasId}" height="205"></canvas>`;
+  }
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  if (charts[key]) {
+    charts[key].destroy();
+    delete charts[key];
+  }
+  config.options = config.options || {};
+  config.options.onClick = (evt, elements, chart) => {
+    if (!elements || !elements.length || !onSliceClick) return;
+    const el = elements[0];
+    const label = chart.data.labels[el.index];
+    const datasetLabel = chart.data.datasets[el.datasetIndex]?.label || '';
+    onSliceClick(label, datasetLabel, el.datasetIndex);
+  };
+  if (window.Chart && Chart.register && !Chart.registry.plugins.get('inlineDataLabels')) {
+    Chart.register(dataLabelsPlugin);
+  }
+  config.plugins = config.plugins || [];
+  if (!config.plugins.some(p => p && p.id === 'inlineDataLabels')) {
+    config.plugins.push(dataLabelsPlugin);
+  }
+  charts[key] = new Chart(ctx, config);
+}
+
+function countBy(rows, fn) {
+  const map = new Map();
+  for (const r of rows) {
+    const k = fn(r);
+    map.set(k, (map.get(k) || 0) + 1);
+  }
+  return [...map.entries()].sort((a,b) => b[1] - a[1]);
+}
+
+function renderCharts(rows) {
+  const topModels = countBy(rows, r => r['Part Number']).slice(0, 10);
+  upsertChart('model', 'cModel', 'wrapModel', {
+    type: 'bar',
+    data: {
+      labels: topModels.map(x => x[0]),
+      datasets: [{ label: 'Qty', data: topModels.map(x => x[1]), backgroundColor: '#4ea8ff', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#9fb0d6', maxRotation: 35 } }, y: { ticks: { color: '#9fb0d6' } } } }
+  }, (label) => applyChartDrill('model', label));
+
+  const topCats = countBy(rows, r => r.Category).slice(0, 10);
+  upsertChart('cat', 'cCat', 'wrapCat', {
+    type: 'bar',
+    data: {
+      labels: topCats.map(x => x[0]),
+      datasets: [{
+        label: 'Qty',
+        data: topCats.map(x => x[1]),
+        backgroundColor: ['#4ea8ff', '#2dd4bf', '#fbbf24', '#fb7185', '#a78bfa', '#34d399', '#60a5fa', '#f472b6', '#38bdf8', '#c084fc'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#9fb0d6', maxRotation: 25 } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6', precision: 0 } }
+      }
+    }
+  }, (label) => applyChartDrill('category', label));
+
+  const pieCats = topCats.slice(0, 8);
+  const catColors = ['#4ea8ff', '#2dd4bf', '#fbbf24', '#fb7185', '#a78bfa', '#34d399', '#60a5fa', '#f472b6', '#38bdf8', '#c084fc'];
+  upsertChart('catPie', 'cCatPie', 'wrapCatPie', {
+    type: 'doughnut',
+    data: {
+      labels: pieCats.map(x => x[0]),
+      datasets: [{
+        data: pieCats.map(x => x[1]),
+        backgroundColor: catColors.slice(0, pieCats.length)
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#e8eefc', boxWidth: 12 } } }
+    }
+  }, (label) => applyChartDrill('category', label));
+
+  const stations = [...new Set(rows.map(r => r['Current Station']))];
+  upsertChart('station', 'cStation', 'wrapStation', {
+    type: 'bar',
+    data: {
+      labels: stations,
+      datasets: [
+        { label: 'Open', data: stations.map(s => rows.filter(r => r['Current Station'] === s && r.Status === 'Open').length), backgroundColor: '#fbbf24' },
+        { label: 'Shipped', data: stations.map(s => rows.filter(r => r['Current Station'] === s && r.Status === 'Shipped').length), backgroundColor: '#34d399' }
+      ]
+    },
+    options: { responsive: true, scales: { x: { stacked: true, ticks: { color: '#9fb0d6' } }, y: { stacked: true, ticks: { color: '#9fb0d6' } } } }
+  }, (label, dsLabel) => applyChartDrill('station', label, dsLabel));
+
+  const buckets = ['0-7 Days', '8-14 Days', '15-21 Days', '22-30 Days', '30-60 Days', '>60 Days', 'Unknown'];
+  const openRows = rows.filter(r => r.Status === 'Open');
+  upsertChart('aging', 'cAging', 'wrapAging', {
+    type: 'bar',
+    data: {
+      labels: buckets,
+      datasets: [{ label: 'Open Qty', data: buckets.map(b => openRows.filter(r => r['Aging Bucket'] === b).length), backgroundColor: '#fb7185', borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#9fb0d6' } }, y: { ticks: { color: '#9fb0d6' } } } }
+  }, (label) => applyChartDrill('aging', label));
+
+  const monthOrder = MONTH_NAMES.slice(1).filter(m => rows.some(r => r.Month === m));
+  upsertChart('month', 'cMonth', 'wrapMonth', {
+    type: 'line',
+    data: {
+      labels: monthOrder,
+      datasets: [
+        { label: 'Total', data: monthOrder.map(m => rows.filter(r => r.Month === m).length), borderColor: '#2dd4bf', tension: 0.3 },
+        { label: 'Open', data: monthOrder.map(m => rows.filter(r => r.Month === m && r.Status === 'Open').length), borderColor: '#fbbf24', tension: 0.3 }
+      ]
+    },
+    options: { responsive: true, scales: { x: { ticks: { color: '#9fb0d6' } }, y: { ticks: { color: '#9fb0d6' } } } }
+  }, (label, dsLabel) => applyChartDrill('month', label, dsLabel));
+
+  upsertChart('monthBreakdown', 'cMonthBreakdown', 'wrapMonthBreakdown', {
+    type: 'bar',
+    data: {
+      labels: monthOrder,
+      datasets: [
+        { label: 'RMA', data: monthOrder.map(m => rows.filter(r => r.Month === m && r['Case Type'] === 'RMA').length), backgroundColor: '#4ea8ff', borderRadius: 4 },
+        { label: 'ASR', data: monthOrder.map(m => rows.filter(r => r.Month === m && r['Case Type'] === 'ASR').length), backgroundColor: '#a78bfa', borderRadius: 4 },
+        { label: 'Open', data: monthOrder.map(m => rows.filter(r => r.Month === m && r.Status === 'Open').length), backgroundColor: '#fbbf24', borderRadius: 4 },
+        { label: 'Shipped', data: monthOrder.map(m => rows.filter(r => r.Month === m && r.Status === 'Shipped').length), backgroundColor: '#34d399', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#9fb0d6' } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6' } }
+      }
+    }
+  }, (label, dsLabel) => applyChartDrill('month', label, dsLabel === 'Open' ? 'Open' : ''));
+}
+
+function renderTables(rows) {
+  const picMap = new Map();
+  for (const r of rows) {
+    const p = r.PIC || 'UNASSIGNED';
+    if (!picMap.has(p)) picMap.set(p, { total: 0, open: 0, agingSum: 0, maxAging: 0 });
+    const o = picMap.get(p);
+    o.total += 1;
+    if (r.Status === 'Open') o.open += 1;
+    const ag = Number(r.Aging || 0);
+    o.agingSum += ag;
+    if (ag > o.maxAging) o.maxAging = ag;
+  }
+  const picRows = [...picMap.entries()].sort((a,b) => b[1].total - a[1].total);
+  document.querySelector('#tPic tbody').innerHTML = picRows.map(([pic, o]) => `
+    <tr>
+      <td>${escapeHtml(pic)}</td>
+      <td>${o.total}</td>
+      <td>${o.open}</td>
+      <td>${(o.agingSum / Math.max(1, o.total)).toFixed(1)}d</td>
+      <td>${o.maxAging}d</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5">No data</td></tr>';
+
+  const snMap = new Map();
+  for (const r of rows) {
+    const sn = r['Serial Number'];
+    if (!sn) continue;
+    if (!snMap.has(sn)) snMap.set(sn, { count: 0, pn: r['Part Number'], yyww: r['Production Date Code (YYWW)'], status: r.Status });
+    snMap.get(sn).count += 1;
+  }
+  const repRows = [...snMap.entries()].filter(([,v]) => v.count > 1).sort((a,b) => b[1].count - a[1].count);
+  document.querySelector('#tRepeat tbody').innerHTML = repRows.map(([sn, v]) => `
+    <tr>
+      <td>${escapeHtml(sn)}</td>
+      <td>${v.count}</td>
+      <td>${escapeHtml(v.pn)}</td>
+      <td>${escapeHtml(v.yyww)}</td>
+      <td><span class="pill ${v.status === 'Open' ? 'open' : 'shipped'}">${escapeHtml(v.status)}</span></td>
+    </tr>
+  `).join('') || '<tr><td colspan="5">No repeat serial numbers in current filter</td></tr>';
+
+  // Open RMA Summary (aggregated: RMA, Part Number, Total Qty; click RMA to open breakdown modal)
+  const openMap = new Map();
+  for (const r of rows) {
+    if (r.Status !== 'Open') continue;
+    const rma = r['RMA Number'] || 'NO-RMA';
+    const pn = r['Part Number'] || 'Unknown PN';
+    const key = `${rma}|||${pn}`;
+    if (!openMap.has(key)) {
+      openMap.set(key, { rma, pn, qty: 0, items: [] });
+    }
+    const entry = openMap.get(key);
+    entry.qty += 1;
+    entry.items.push(r);
+  }
+  const openList = [...openMap.values()].sort((a, b) => b.qty - a.qty || String(a.rma).localeCompare(String(b.rma)));
+  const openRmaBadge = document.getElementById('openRmaBadge');
+  if (openRmaBadge) openRmaBadge.textContent = `${openList.length} Open RMA groups`;
+
+  const tOpenBody = document.querySelector('#tOpenRma tbody');
+  if (tOpenBody) {
+    tOpenBody.innerHTML = openList.map((entry, idx) => {
+      const stCount = new Map();
+      for (const it of entry.items) {
+        const st = it['Current Station'] || 'Unassigned';
+        stCount.set(st, (stCount.get(st) || 0) + 1);
+      }
+      const pills = [...stCount.entries()]
+        .sort((a,b) => b[1] - a[1])
+        .map(([st, cnt]) => `<button type="button" class="open-rma-st-btn" data-idx="${idx}" data-st="${escapeHtml(st)}" style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fde68a;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;margin:1px 3px 1px 0;">${escapeHtml(st)}: ${cnt}</button>`)
+        .join('');
+      return `
+        <tr>
+          <td><button type="button" class="open-rma-btn" data-idx="${idx}" style="background:rgba(78,168,255,.15);border:1px solid rgba(78,168,255,.45);color:#dbeafe;padding:3px 9px;border-radius:6px;font-weight:600;cursor:pointer;">${escapeHtml(entry.rma)}</button></td>
+          <td>${escapeHtml(entry.pn)}</td>
+          <td><strong>${entry.qty}</strong></td>
+          <td>${pills}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="4">No Open RMA records</td></tr>';
+
+    tOpenBody.querySelectorAll('.open-rma-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-idx'));
+        const entry = openList[idx];
+        if (!entry) return;
+        openDetailModal(`Open RMA Breakdown: ${entry.rma} (${entry.pn})`, entry.items, 'ALL');
+      });
+    });
+
+    tOpenBody.querySelectorAll('.open-rma-st-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-idx'));
+        const st = btn.getAttribute('data-st');
+        const entry = openList[idx];
+        if (!entry) return;
+        openDetailModal(`Open RMA Breakdown: ${entry.rma} (${entry.pn})`, entry.items, st);
+      });
+    });
+  }
+
+    const missingSn = rows.filter(r => !r['Serial Number']).length;
+  const unmapped = rows.filter(r => r.Category === 'Uncategorized').length;
+  document.getElementById('dqBadge').textContent = `Showing ${rows.length} rows • Missing SN: ${missingSn} • Unmapped PN: ${unmapped}`;
+
+  const preview = rows.slice(0, 500);
+  document.querySelector('#tData tbody').innerHTML = preview.map(r => {
+    const ag = Number(r.Aging || 0);
+    const pillClass = r.Status !== 'Open' ? 'shipped' : (ag > 30 ? 'crit' : 'open');
+    return `
+      <tr>
+        <td>${escapeHtml(r['RMA Number'])}</td>
+        <td>${escapeHtml(r['Case Type'])}</td>
+        <td>${escapeHtml(r['Part Number'])}</td>
+        <td>${escapeHtml(r.Category)}</td>
+        <td>${escapeHtml(r['Serial Number'])}</td>
+        <td>${escapeHtml(r['Current Station'])}</td>
+        <td><span class="pill ${pillClass}">${escapeHtml(r.Status)}</span></td>
+        <td>${ag}d</td>
+        <td>${escapeHtml(r.Month)}</td>
+        <td>${escapeHtml(r.PIC)}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="10">No matching records</td></tr>';
+}
+
+function renderAll() {
+  try {
+    const filtered = getFilteredData();
+    updateDrillBar(filtered);
+    renderKPIs(filtered);
+    renderYoYComparison();
+    renderCaseUniqueSummary(filtered);
+    renderPicPerStation(filtered);
+    renderCharts(filtered);
+    renderTables(filtered);
+    const badge = document.getElementById('searchMatchBadge');
+    if (badge) {
+      const q = (document.getElementById('mainSearchBox')?.value || document.getElementById('searchBox')?.value || '').trim();
+      badge.textContent = q ? `Search "${q}": ${filtered.length} / ${rawData.length} rows` : `Total: ${filtered.length} / ${rawData.length} rows`;
+    }
+  } catch (err) {
+    showAlert('Render error: ' + (err?.message || err));
+  }
+}
+
+function parseSimpleCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+  const delim = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+  const splitLine = (line) => {
+    const out = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === delim && !inQ) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  };
+  const headers = splitLine(lines[0]).map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const cols = splitLine(line);
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = cols[i] ?? '');
+    return obj;
+  });
+}
+
+function isCategoryLookupFile(sheetName, rows) {
+  const sName = String(sheetName || '').toUpperCase();
+  if (sName.includes('CATEGORY')) return true;
+  if (!rows || !rows.length) return false;
+  const keys = new Set();
+  for (const r of rows.slice(0, 20)) {
+    Object.keys(r || {}).forEach(k => keys.add(String(k).toLowerCase().trim()));
+  }
+  const hasCat = [...keys].some(k => k === 'category' || k.includes('category'));
+  const hasMainOps = keys.has('status') || keys.has('current station') || keys.has('aging');
+  return hasCat && !hasMainOps;
+}
+
+function buildCategoryLookupMap(rows) {
+  const byRmaSn = new Map();
+  const bySn = new Map();
+  for (const row of rows) {
+    const rma = cleanText(row['RMA Number'] ?? row['RMA'] ?? '').toUpperCase();
+    const sn = cleanText(row['Serial Number'] ?? row['Serial No'] ?? '').toUpperCase();
+    const cat = cleanText(row['Category'] ?? row['category'] ?? row['Product Category'] ?? row['Part Category'] ?? '');
+    if (!cat || cat.toLowerCase() === 'uncategorized') continue;
+    if (rma && sn) byRmaSn.set(`${rma}|||${sn}`, cat);
+    if (sn && !bySn.has(sn)) bySn.set(sn, cat);
+  }
+  return { byRmaSn, bySn };
+}
+
+function applyCategoryLookupToRecords(targetRecords, lookup) {
+  let matched = 0;
+  const updated = targetRecords.map(r => {
+    const rma = cleanText(r['RMA Number']).toUpperCase();
+    const sn = cleanText(r['Serial Number']).toUpperCase();
+    let cat = '';
+    if (rma && sn && lookup.byRmaSn.has(`${rma}|||${sn}`)) {
+      cat = lookup.byRmaSn.get(`${rma}|||${sn}`);
+    } else if (sn && lookup.bySn.has(sn)) {
+      cat = lookup.bySn.get(sn);
+    }
+    if (!cat) return r;
+    matched += 1;
+    return Object.assign({}, r, { Category: cat });
+  });
+  return { records: updated, matched };
+}
+
+function getMainRecordKey(r) {
+  const rma = cleanText(r['RMA Number']).toUpperCase();
+  const sn = cleanText(r['Serial Number']).toUpperCase();
+  const pn = cleanText(r['Part Number']).toUpperCase();
+  const ct = cleanText(r['Case Type']).toUpperCase();
+  if (rma && sn) return `${ct}|||${rma}|||${sn}`;
+  if (sn) return `${ct}|||SN|||${pn}|||${sn}`;
+  return `${ct}|||${rma}|||${pn}|||${cleanText(r['Received Date'])}`;
+}
+
+async function handleFiles(fileList) {
+  const mode = document.getElementById('uploadMode').value;
+  const mainImported = [];
+  const lookupMaps = [];
+  const fileSummaries = [];
+
+  for (const file of Array.from(fileList)) {
+    try {
+      const isCsv = /\.csv$/i.test(file.name);
+      let rows = [];
+      let sheetName = 'CSV';
+      if (isCsv || !window.XLSX) {
+        const text = await file.text();
+        rows = parseSimpleCSV(text);
+      } else {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        sheetName = wb.SheetNames.find(n => /RAW\s*DATA/i.test(n)) || wb.SheetNames[0];
+        const catSheet = wb.SheetNames.find(n => /CATEGORY/i.test(n));
+        rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+        if (catSheet && catSheet !== sheetName) {
+          const catRows = XLSX.utils.sheet_to_json(wb.Sheets[catSheet], { defval: '' });
+          lookupMaps.push(buildCategoryLookupMap(catRows));
+        }
+      }
+
+      if (isCategoryLookupFile(sheetName, rows)) {
+        lookupMaps.push(buildCategoryLookupMap(rows));
+        fileSummaries.push(`${file.name} (Category Lookup only, ${rows.length} rows)`);
+      } else {
+        const norm = rows.map(normalizeRecord);
+        mainImported.push(...norm);
+        fileSummaries.push(`${file.name} (${norm.length} main rows)`);
+      }
+    } catch (err) {
+      showAlert(`Gagal membaca file "${file.name}": ${err?.message || err}`);
+    }
+  }
+
+  // Merge lookup maps
+  const mergedLookup = { byRmaSn: new Map(), bySn: new Map() };
+  for (const lm of lookupMaps) {
+    lm.byRmaSn.forEach((v, k) => mergedLookup.byRmaSn.set(k, v));
+    lm.bySn.forEach((v, k) => { if (!mergedLookup.bySn.has(k)) mergedLookup.bySn.set(k, v); });
+  }
+
+  if (mainImported.length) {
+    if (mode === 'append' && rawData.length) {
+      const map = new Map();
+      for (const r of rawData) map.set(getMainRecordKey(r), r);
+      for (const r of mainImported) map.set(getMainRecordKey(r), r);
+      rawData = [...map.values()];
+    } else {
+      rawData = mainImported;
+    }
+  }
+
+  let matchNote = '';
+  if (mergedLookup.byRmaSn.size || mergedLookup.bySn.size) {
+    if (!rawData.length) {
+      showAlert('File Category terdeteksi sebagai lookup saja. Upload file utama (WITHOUT CATEGORY) dulu atau pilih keduanya sekaligus.');
+      return;
+    }
+    const res = applyCategoryLookupToRecords(rawData, mergedLookup);
+    rawData = res.records;
+    matchNote = ` • Category enriched: ${res.matched}/${rawData.length} rows (0 rows added)`;
+  }
+
+  if (!rawData.length) return;
+  populateFilters();
+  renderAll();
+  document.getElementById('subtitle').textContent = `Loaded ${rawData.length} records (${mode.toUpperCase()}) • ${fileSummaries.join(' + ')}${matchNote}`;
+}
+
+function exportCSV() {
+  const rows = getFilteredData();
+  const cols = ['RMA Number','Case Type','Part Number','Category','Serial Number','Production Date Code (YYWW)','Current Station','Status','Aging','Aging Bucket','Month','Year','PIC','QC RMA Visual Result'];
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [cols.map(esc).join(',')]
+    .concat(rows.map(r => cols.map(c => esc(r[c])).join(',')))
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rma_asr_filtered_2026.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Wire events
+['fYear','fMonth','fCase','fStatus','fStation','fPic'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderAll);
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  activeDrill = null;
+  ['fYear','fMonth','fCase','fStatus','fStation','fPic'].forEach(id => document.getElementById(id).value = 'ALL');
+  document.getElementById('searchBox').value = '';
+  if (document.getElementById('mainSearchBox')) document.getElementById('mainSearchBox').value = '';
+  renderAll();
+});
+document.getElementById('btnClear').addEventListener('click', () => {
+  rawData = [];
+  populateFilters();
+  renderAll();
+  document.getElementById('subtitle').textContent = 'Data cleared — upload Excel/CSV bulanan untuk mulai.';
+});
+document.getElementById('btnExport').addEventListener('click', exportCSV);
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  if (e.target.files?.length) handleFiles(e.target.files);
+  e.target.value = '';
+});
+
+
+document.getElementById('btnClearDrill').addEventListener('click', () => {
+  activeDrill = null;
+  renderAll();
+});
+document.getElementById('btnOpenModal').addEventListener('click', () => {
+  const rows = getFilteredData();
+  openDetailModal(activeDrill ? `Detail ${activeDrill.type}: ${activeDrill.value}` : 'Detail Data', rows);
+});
+const detailModalEl = document.getElementById('detailModal');
+document.getElementById('btnCloseModal')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  closeDetailModal();
+});
+detailModalEl?.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  closeDetailModal();
+});
+detailModalEl?.addEventListener('click', (e) => {
+  if (!detailModalEl) return;
+  const rect = detailModalEl.getBoundingClientRect();
+  const clickedBackdrop = e.target === detailModalEl ||
+    e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+  if (clickedBackdrop) closeDetailModal();
+});
+function closeDetailModal() {
+  const modal = document.getElementById('detailModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  if (modal.open && typeof modal.close === 'function') {
+    try { modal.close(); } catch (_) {}
+  }
+}
+window.addEventListener('keydown', (e) => {
+  const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27;
+  const modal = document.getElementById('detailModal');
+  if (isEsc && modal && modal.classList.contains('show')) {
+    e.preventDefault();
+    e.stopPropagation();
+    closeDetailModal();
+  }
+}, true);
+document.getElementById('modalSearchBox')?.addEventListener('input', renderModalRows);
+document.getElementById('btnModalStationReset')?.addEventListener('click', () => {
+  modalActiveStation = 'ALL';
+  openDetailModal(modalBaseTitle, lastDrillRows, 'ALL');
+});
+document.getElementById('btnModalExport').addEventListener('click', () => {
+  const cols = ['RMA Number','Case Type','Part Number','Category','Serial Number','Production Date Code (YYWW)','Current Station','Status','Aging','Month','PIC','QC RMA Visual Result','Customer Failure Symptom'];
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [cols.map(esc).join(',')].concat(lastDrillRows.map(r => cols.map(c => esc(r[c])).join(','))).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rma_asr_drilldown_detail.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+
+function getActiveSearchTokens() {
+  const m = document.getElementById('mainSearchBox');
+  const t = document.getElementById('searchBox');
+  const mv = (m && m.value || '').trim();
+  const tv = (t && t.value || '').trim();
+  const raw = (mv || tv).toLowerCase();
+  return raw ? raw.split(/\s+/).filter(Boolean) : [];
+}
+
+function matchesSearchTokens(record, tokens) {
+  if (!tokens || !tokens.length) return true;
+  const hay = Object.values(record || {})
+    .map(v => (v === null || v === undefined ? '' : String(v)))
+    .join(' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9#\-_.\s]/g, ' ');
+  return tokens.every(tok => {
+    const cleanTok = tok.replace(/[^a-z0-9#\-_.]/g, '');
+    return hay.includes(tok) || (cleanTok && hay.includes(cleanTok));
+  });
+}
+
+function handleSearchInput(e) {
+  const src = e && e.target ? e.target : null;
+  const val = src ? src.value : '';
+  const m = document.getElementById('mainSearchBox');
+  const t = document.getElementById('searchBox');
+  if (m && src !== m && m.value !== val) m.value = val;
+  if (t && src !== t && t.value !== val) t.value = val;
+  renderAll();
+}
+
+['mainSearchBox', 'searchBox'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    ['input', 'change', 'keyup', 'paste'].forEach(ev => el.addEventListener(ev, handleSearchInput));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSearchInput(e);
+      }
+    });
+  }
+});
+
+const btnClearSearchEl = document.getElementById('btnClearSearch');
+if (btnClearSearchEl) {
+  btnClearSearchEl.addEventListener('click', () => {
+    const m = document.getElementById('mainSearchBox');
+    const t = document.getElementById('searchBox');
+    if (m) m.value = '';
+    if (t) t.value = '';
+    renderAll();
+  });
+}
+
+const btnDoSearchEl = document.getElementById('btnDoSearch');
+if (btnDoSearchEl) btnDoSearchEl.addEventListener('click', () => renderAll());
+
+
+const CHART_TITLES = {
+  yoySummary: 'Multi-Year Comparison (Total, RMA, ASR, Open, Shipped)',
+  yoyMonthly: 'Month-over-Month RMA Trend (All Available Years)',
+  monthBreakdown: 'Dashboard Per-Month Breakdown (RMA vs ASR & Open vs Shipped)',
+  model: 'Top Contributor per Model (CEI Part Number)',
+  cat: 'Top Category Contribution (Bar Chart)',
+  catPie: 'Top Category Contribution (Pie / Doughnut Chart)',
+  station: 'List Station (Current Station)',
+  aging: 'Aging Bucket (Open Items Focus)',
+  month: 'Monthly Volume & Open Trend',
+  caseUnique: 'Unique RMA vs ASR Case Count (Distinct Case ID)',
+  picStation: 'PIC per Station & Aging Watch (Exclude Packing)'
+};
+
+function getActiveFilterSummary() {
+  const parts = [];
+  const y = document.getElementById('fYear')?.value;
+  const m = document.getElementById('fMonth')?.value;
+  const c = document.getElementById('fCase')?.value;
+  const s = document.getElementById('fStatus')?.value;
+  const st = document.getElementById('fStation')?.value;
+  const p = document.getElementById('fPic')?.value;
+  const q = (document.getElementById('mainSearchBox')?.value || document.getElementById('searchBox')?.value || '').trim();
+  if (y && y !== 'ALL') parts.push(`Year: ${y}`);
+  if (m && m !== 'ALL') parts.push(`Month: ${m}`);
+  if (c && c !== 'ALL') parts.push(`Case: ${c}`);
+  if (s && s !== 'ALL') parts.push(`Status: ${s}`);
+  if (st && st !== 'ALL') parts.push(`Station: ${st}`);
+  if (p && p !== 'ALL') parts.push(`PIC: ${p}`);
+  if (activeDrill) parts.push(`Drill: ${activeDrill.value}`);
+  if (q) parts.push(`Search: "${q}"`);
+  return parts.length ? parts.join(' • ') : 'All Data (YTD)';
+}
+
+function exportChartPNG(chartKey, slug = 'chart') {
+  const chart = charts[chartKey];
+  if (!chart || !chart.canvas) {
+    showAlert(`Chart "${slug}" belum tersedia atau Chart.js tidak aktif.`);
+    return;
+  }
+  const srcCanvas = chart.canvas;
+  const cardTitle = chart.canvas.closest('.card')?.querySelector('h3 > span:first-child')?.textContent?.trim();
+  const titleText = CHART_TITLES[chartKey] || cardTitle || slug;
+  const subtitleText = getActiveFilterSummary();
+
+  const padX = 24;
+  const headerH = 68;
+  const footerH = 26;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = Math.max(srcCanvas.width + padX * 2, 680);
+  outCanvas.height = srcCanvas.height + headerH + footerH + 12;
+  const ctx = outCanvas.getContext('2d');
+
+  // Solid background & subtle border
+  ctx.fillStyle = '#121930';
+  ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, outCanvas.width - 2, outCanvas.height - 2);
+
+  // Chart title
+  ctx.fillStyle = '#e8eefc';
+  ctx.font = '700 18px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(titleText, padX, 16);
+
+  // Active filter subtitle
+  ctx.fillStyle = '#9fb0d6';
+  ctx.font = '500 12px Inter, system-ui, sans-serif';
+  ctx.fillText(subtitleText, padX, 42);
+
+  // Divider line
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padX, headerH - 4);
+  ctx.lineTo(outCanvas.width - padX, headerH - 4);
+  ctx.stroke();
+
+  // Centered chart canvas
+  const drawX = Math.round((outCanvas.width - srcCanvas.width) / 2);
+  ctx.drawImage(srcCanvas, drawX, headerH + 4);
+
+  // Timestamp footer
+  const stamp = new Date().toISOString().slice(0, 10);
+  ctx.fillStyle = '#2dd4bf';
+  ctx.font = '500 11px Inter, system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(`RMA & ASR Dashboard • ${stamp}`, outCanvas.width - padX, outCanvas.height - 8);
+
+  const a = document.createElement('a');
+  a.href = outCanvas.toDataURL('image/png', 1.0);
+  a.download = `rma_chart_${slug}_${stamp}.png`;
+  a.click();
+}
+
+document.querySelectorAll('.btn-export-chart').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const key = btn.getAttribute('data-chart-key');
+    const slug = btn.getAttribute('data-slug') || key;
+    exportChartPNG(key, slug);
+  });
+});
+
+const btnExportAllCharts = document.getElementById('btnExportAllCharts');
+if (btnExportAllCharts) {
+  btnExportAllCharts.addEventListener('click', () => {
+    const keys = [
+      ['yoySummary', 'yoy_total_rma_asr'],
+      ['yoyMonthly', 'yoy_monthly_rma_trend'],
+      ['monthBreakdown', 'month_breakdown'],
+      ['model', 'top_model_cei_pn'],
+      ['cat', 'top_category_pn_bar'],
+      ['catPie', 'top_category_pn_pie'],
+      ['station', 'station_open_vs_shipped'],
+      ['aging', 'aging_bucket_open'],
+      ['month', 'monthly_volume_trend'],
+      ['caseUnique', 'unique_rma_asr_cases'],
+      ['picStation', 'pic_per_station_aging'],
+    ];
+    let delay = 0;
+    for (const [k, slug] of keys) {
+      if (!charts[k]) continue;
+      setTimeout(() => exportChartPNG(k, slug), delay);
+      delay += 180;
+    }
+  });
+}
+
+
+function buildOpenRmaSummaryRows(rows) {
+  const openMap = new Map();
+  for (const r of rows) {
+    if (r.Status !== 'Open') continue;
+    const rma = r['RMA Number'] || 'NO-RMA';
+    const pn = r['Part Number'] || 'Unknown PN';
+    const key = `${rma}|||${pn}`;
+    if (!openMap.has(key)) {
+      openMap.set(key, { rma, pn, qty: 0, items: [] });
+    }
+    const entry = openMap.get(key);
+    entry.qty += 1;
+    entry.items.push(r);
+  }
+  return [...openMap.values()].sort((a, b) => b.qty - a.qty || String(a.rma).localeCompare(String(b.rma)));
+}
+
+function exportOpenRmaTwoSheets() {
+  const filtered = getFilteredData();
+  const openGroups = buildOpenRmaSummaryRows(filtered);
+  if (!openGroups.length) {
+    showAlert('Tidak ada data Open RMA pada filter aktif untuk diexport.');
+    return;
+  }
+
+  // Collect all unique stations across open groups for clean columns
+  const allStations = [...new Set(
+    openGroups.flatMap(g => g.items.map(it => it['Current Station'] || 'Unassigned'))
+  )].sort();
+
+  // Sheet 1: Summary as seen on web (RMA, Part Number, Total Qty, Station Breakdown text + per-station columns)
+  const sheet1Rows = openGroups.map(g => {
+    const stMap = new Map();
+    for (const it of g.items) {
+      const st = it['Current Station'] || 'Unassigned';
+      stMap.set(st, (stMap.get(st) || 0) + 1);
+    }
+    const breakdownStr = [...stMap.entries()]
+      .sort((a,b) => b[1] - a[1])
+      .map(([st, cnt]) => `${st}: ${cnt}`)
+      .join(' | ');
+
+    const rowObj = {
+      'RMA': g.rma,
+      'Part Number': g.pn,
+      'Total Qty': g.qty,
+      'Station Breakdown': breakdownStr
+    };
+    for (const st of allStations) {
+      rowObj[st] = stMap.get(st) || 0;
+    }
+    return rowObj;
+  });
+
+  // Sheet 2: Serial Number detail, current station, status, and context
+  const sheet2Rows = [];
+  for (const g of openGroups) {
+    for (const it of g.items) {
+      sheet2Rows.push({
+        'RMA': it['RMA Number'] || g.rma,
+        'Case Type': it['Case Type'] || 'RMA',
+        'Part Number': it['Part Number'] || g.pn,
+        'Category': it.Category || '',
+        'Serial Number': it['Serial Number'] || '',
+        'YYWW': it['Production Date Code (YYWW)'] || '',
+        'Current Station': it['Current Station'] || 'Unassigned',
+        'Status': it.Status || 'Open',
+        'Aging (Days)': Number(it.Aging || 0),
+        'PIC': it.PIC || '',
+        'Month': it.Month || '',
+        'QC Visual': it['QC RMA Visual Result'] || '',
+        'Symptom': it['Customer Failure Symptom'] || ''
+      });
+    }
+  }
+
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  if (window.XLSX && XLSX.utils && XLSX.writeFile) {
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.json_to_sheet(sheet1Rows);
+    const ws2 = XLSX.utils.json_to_sheet(sheet2Rows);
+    XLSX.utils.book_append_sheet(wb, ws1, 'Open_RMA_Summary');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Serial_Number_Detail');
+    XLSX.writeFile(wb, `open_rma_summary_and_sn_${stamp}.xlsx`);
+  } else {
+    // Fallback when XLSX CDN is blocked on corporate laptop: export 2 CSV files
+    const toCsv = (arr) => {
+      if (!arr.length) return '';
+      const cols = Object.keys(arr[0]);
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      return [cols.map(esc).join(',')].concat(arr.map(r => cols.map(c => esc(r[c])).join(','))).join('\n');
+    };
+    const dl = (filename, content) => {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    dl(`open_rma_sheet1_summary_${stamp}.csv`, toCsv(sheet1Rows));
+    setTimeout(() => dl(`open_rma_sheet2_sn_detail_${stamp}.csv`, toCsv(sheet2Rows)), 180);
+    showAlert('Info: Library XLSX offline/terblokir, sehingga diexport sebagai 2 file CSV (Sheet 1 Summary & Sheet 2 Serial Number Detail).');
+  }
+}
+
+document.getElementById('btnExportOpenRmaXlsx')?.addEventListener('click', exportOpenRmaTwoSheets);
+
+
+function renderCaseUniqueSummary(rows) {
+  const uniqueRma = new Set();
+  const uniqueAsr = new Set();
+  const openRma = new Set();
+  const openAsr = new Set();
+
+  for (const r of rows) {
+    const id = String(r['RMA Number'] || '').trim();
+    if (!id) continue;
+    const isAsr = r['Case Type'] === 'ASR';
+    if (isAsr) {
+      uniqueAsr.add(id);
+      if (r.Status === 'Open') openAsr.add(id);
+    } else {
+      uniqueRma.add(id);
+      if (r.Status === 'Open') openRma.add(id);
+    }
+  }
+
+  const totalCases = uniqueRma.size + uniqueAsr.size;
+  const openCases = openRma.size + openAsr.size;
+
+  const badge = document.getElementById('caseUniqueBadge');
+  if (badge) badge.textContent = `${totalCases} Unique Cases (Open: ${openCases})`;
+
+  const boxes = document.getElementById('caseSummaryBoxes');
+  if (boxes) {
+    boxes.innerHTML = [
+      { lbl: 'Total RMA Cases', val: uniqueRma.size, sub: `Open: ${openRma.size}`, col: '#4ea8ff' },
+      { lbl: 'Total ASR Cases', val: uniqueAsr.size, sub: `Open: ${openAsr.size}`, col: '#a78bfa' },
+      { lbl: 'Total RMA + ASR', val: totalCases, sub: `PCB Qty: ${rows.length}`, col: '#2dd4bf' }
+    ].map(b => `
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-left:4px solid ${b.col};border-radius:10px;padding:12px;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">${escapeHtml(b.lbl)}</div>
+        <div style="font-size:24px;font-weight:700;margin-top:4px;">${b.val}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${escapeHtml(b.sub)}</div>
+      </div>
+    `).join('');
+  }
+
+  upsertChart('caseUnique', 'cCaseUnique', 'wrapCaseUnique', {
+    type: 'bar',
+    data: {
+      labels: ['RMA Cases', 'ASR Cases', 'Total Cases'],
+      datasets: [
+        {
+          label: 'Open Cases',
+          data: [openRma.size, openAsr.size, openCases],
+          backgroundColor: '#fbbf24',
+          borderRadius: 4
+        },
+        {
+          label: 'Shipped / Other',
+          data: [
+            Math.max(0, uniqueRma.size - openRma.size),
+            Math.max(0, uniqueAsr.size - openAsr.size),
+            Math.max(0, totalCases - openCases)
+          ],
+          backgroundColor: '#34d399',
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { stacked: true, ticks: { color: '#9fb0d6' } },
+        y: { stacked: true, beginAtZero: true, ticks: { color: '#9fb0d6', precision: 0 } }
+      }
+    }
+  }, (label) => {
+    const caseFilter = label.startsWith('ASR') ? 'ASR' : (label.startsWith('RMA') ? 'RMA' : 'ALL');
+    const matched = rows.filter(r => caseFilter === 'ALL' || r['Case Type'] === caseFilter);
+    openDetailModal(`Unique ${label} (PCB Records: ${matched.length})`, matched, 'ALL');
+  });
+}
+
+
+function extractStationFromRemarks(r) {
+  const rem = String(r['Remarks'] || r['Customer Failure Symptom'] || '').trim();
+  const st = String(r['Current Station'] || '').trim();
+  const lower = rem.toLowerCase();
+  if (lower.includes('debug ict')) return 'Debug ICT';
+  if (lower.includes('debug fct')) return 'Debug FCT';
+  if (lower.includes('fct test')) return 'FCT Test Production';
+  if (lower.includes('ict test')) return 'ICT Test Production';
+  if (lower.includes('fqa')) return 'FQA1';
+  if (lower.includes('rework')) return 'Prod Rework';
+  if (lower.includes('packing')) return 'Packing';
+  return st || 'Unassigned';
+}
+
+function computeReceiveAging(r) {
+  const recDate = parseDateSafe(r['Received Date']);
+  if (recDate) {
+    return {
+      days: Math.max(0, Math.round((Date.now() - recDate.getTime()) / 86400000)),
+      dateStr: recDate.toISOString().slice(0, 10)
+    };
+  }
+  const ag = Number(r.Aging);
+  return {
+    days: Number.isFinite(ag) && ag >= 0 ? ag : 0,
+    dateStr: r['Received Date'] || ''
+  };
+}
+
+function extractAllDatesFromText(text) {
+  const s = String(text || '');
+  const dates = [];
+  const monMap = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+
+  // Pattern 1: DD-MMM-YY / DD-MMM-YYYY / DD/MMM/YY / DD MMM YYYY
+  const re1 = /\b(\d{1,2})[-\/\s](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[-\/\s](\d{2,4})\b/gi;
+  let m;
+  while ((m = re1.exec(s)) !== null) {
+    const day = parseInt(m[1], 10);
+    const mon = monMap[m[2].toLowerCase().slice(0, 3)];
+    let yr = parseInt(m[3], 10);
+    if (yr < 100) yr += 2000;
+    const dt = new Date(yr, mon, day);
+    if (!isNaN(dt) && dt.getFullYear() >= 2000 && dt.getFullYear() <= 2100) dates.push(dt);
+  }
+
+  // Pattern 2: YYYY-MM-DD / YYYY/MM/DD
+  const re2 = /\b(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\b/g;
+  while ((m = re2.exec(s)) !== null) {
+    const yr = parseInt(m[1], 10);
+    const mon = parseInt(m[2], 10) - 1;
+    const day = parseInt(m[3], 10);
+    if (mon >= 0 && mon <= 11 && day >= 1 && day <= 31) {
+      const dt = new Date(yr, mon, day);
+      if (!isNaN(dt)) dates.push(dt);
+    }
+  }
+
+  // Pattern 3: DD/MM/YYYY / DD-MM-YYYY / DD/MM/YY / DD-MM-YY
+  const re3 = /\b(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})\b/g;
+  while ((m = re3.exec(s)) !== null) {
+    const day = parseInt(m[1], 10);
+    const mon = parseInt(m[2], 10) - 1;
+    let yr = parseInt(m[3], 10);
+    if (yr < 100) yr += 2000;
+    if (mon >= 0 && mon <= 11 && day >= 1 && day <= 31 && yr >= 2000 && yr <= 2100) {
+      const dt = new Date(yr, mon, day);
+      if (!isNaN(dt)) dates.push(dt);
+    }
+  }
+
+  // Pattern 4: MMM DD, YYYY or MMM DD YYYY
+  const re4 = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})\b/gi;
+  while ((m = re4.exec(s)) !== null) {
+    const mon = monMap[m[1].toLowerCase().slice(0, 3)];
+    const day = parseInt(m[2], 10);
+    const yr = parseInt(m[3], 10);
+    const dt = new Date(yr, mon, day);
+    if (!isNaN(dt)) dates.push(dt);
+  }
+
+  return dates;
+}
+
+function detectStationTag(label) {
+  const s = String(label || '').toLowerCase();
+  if (s.includes('debug ict')) return 'debug ict';
+  if (s.includes('debug fct')) return 'debug fct';
+  if (s.includes('fct')) return 'fct';
+  if (s.includes('ict')) return 'ict';
+  if (s.includes('fqa')) return 'fqa';
+  if (s.includes('rework')) return 'rework';
+  if (s.includes('packing')) return 'packing';
+  if (s.includes('test verification') || s.includes('verify')) return 'test verification';
+  return s.trim();
+}
+
+function extractRemarksDateAging(r, fallbackRcvdDays) {
+  const currentSt = extractStationFromRemarks(r);
+  const curTag = detectStationTag(currentSt);
+  const candidates = [];
+
+  const pushDatesFromSource = (sourceName, text, isCurrentStationSlot) => {
+    const dts = extractAllDatesFromText(text);
+    for (const dt of dts) {
+      candidates.push({
+        dt,
+        source: sourceName,
+        isCurrentStationSlot: Boolean(isCurrentStationSlot)
+      });
+    }
+  };
+
+  // A. Check station-specific / remark columns on the Excel row
+  const stCols = r._stationCols && typeof r._stationCols === 'object' ? r._stationCols : {};
+  for (const [colName, val] of Object.entries(stCols)) {
+    const colTag = detectStationTag(colName);
+    const isCurCol = curTag && colTag && (colTag === curTag || colName.toLowerCase().includes(curTag));
+    if (String(colName).toLowerCase() === 'remarks') {
+      // Split tagged segments inside Remarks (e.g. "ICT: 05-Dec-26 | FCT: | Debug ICT: 10-Dec-26")
+      const segments = String(val).split(/[|;\n]+/);
+      let hasAnyTagged = false;
+      for (const seg of segments) {
+        const mTag = seg.match(/^\s*([A-Za-z0-9 _\/-]{2,24})\s*[:=-]\s*(.*)$/);
+        if (mTag) {
+          hasAnyTagged = true;
+          const segTag = detectStationTag(mTag[1]);
+          const isCurSeg = curTag && segTag && segTag === curTag;
+          pushDatesFromSource(`Remarks:${mTag[1].trim()}`, mTag[2], isCurSeg);
+        }
+      }
+      if (!hasAnyTagged) {
+        pushDatesFromSource('Remarks', val, false);
+      }
+    } else {
+      pushDatesFromSource(colName, val, isCurCol);
+    }
+  }
+
+  // Also check Remarks directly if _stationCols wasn't populated (e.g. embedded data)
+  if (!Object.keys(stCols).length && r['Remarks']) {
+    pushDatesFromSource('Remarks', r['Remarks'], false);
+  }
+
+  // Prefer dates from OTHER stations (since current station's remarks date is empty/active)
+  const otherStationCandidates = candidates.filter(c => !c.isCurrentStationSlot);
+  const pool = otherStationCandidates.length > 0 ? otherStationCandidates : candidates;
+
+  if (pool.length > 0) {
+    pool.sort((a, b) => b.dt.getTime() - a.dt.getTime());
+    const best = pool[0];
+    const days = Math.max(0, Math.round((Date.now() - best.dt.getTime()) / 86400000));
+    return {
+      days,
+      dateStr: best.dt.toISOString().slice(0, 10),
+      source: best.source,
+      hasRemarksDate: true
+    };
+  }
+
+  return {
+    days: Number(fallbackRcvdDays || 0),
+    dateStr: r['Received Date'] || '',
+    source: 'Received Date (Fallback)',
+    hasRemarksDate: false
+  };
+}
+
+function getPicStationWipRows(rows) {
+  return rows.filter(r => {
+    if (r.Status !== 'Open') return false;
+    const st = extractStationFromRemarks(r).toLowerCase();
+    return st !== 'packing';
+  }).map(r => {
+    const rcvd = computeReceiveAging(r);
+    const stAging = extractRemarksDateAging(r, rcvd.days);
+    return Object.assign({}, r, {
+      _wipStation: extractStationFromRemarks(r),
+      _rcvdAging: rcvd.days,
+      _rcvdDate: rcvd.dateStr,
+      _wipAging: stAging.days,
+      _wipRefDate: stAging.dateStr,
+      _wipRefSource: stAging.source || '',
+      _hasRemarksDate: stAging.hasRemarksDate
+    });
+  });
+}
+
+function buildPicStationSummary(wipRows) {
+  const map = new Map();
+  for (const r of wipRows) {
+    const st = r._wipStation || 'Unassigned';
+    const pic = r.PIC || 'UNASSIGNED';
+    const key = `${st}|||${pic}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        station: st,
+        pic,
+        qty: 0,
+        rmaSet: new Set(),
+        rcvdSum: 0,
+        maxRcvd: 0,
+        agingSum: 0,
+        maxAging: 0,
+        latestRemarks: r['Remarks'] || r['Customer Failure Symptom'] || '-',
+        items: []
+      });
+    }
+    const g = map.get(key);
+    const rcvdAg = Number(r._rcvdAging || 0);
+    const stAg = Number(r._wipAging || 0);
+    g.qty += 1;
+    if (r['RMA Number']) g.rmaSet.add(String(r['RMA Number']));
+    g.rcvdSum += rcvdAg;
+    if (rcvdAg > g.maxRcvd) g.maxRcvd = rcvdAg;
+    g.agingSum += stAg;
+    if (stAg > g.maxAging) {
+      g.maxAging = stAg;
+      g.latestRemarks = r['Remarks'] || r['Customer Failure Symptom'] || g.latestRemarks;
+    }
+    g.items.push(r);
+  }
+  return [...map.values()].sort((a, b) => b.maxRcvd - a.maxRcvd || b.maxAging - a.maxAging || b.qty - a.qty || a.station.localeCompare(b.station));
+}
+
+function renderPicPerStation(rows) {
+  const wipRows = getPicStationWipRows(rows);
+  const summary = buildPicStationSummary(wipRows);
+
+  const badge = document.getElementById('picStationBadge');
+  if (badge) {
+    badge.textContent = `${wipRows.length} Open WIP (Excl. Packing) • ${summary.length} Station-PIC`;
+  }
+
+  const tbody = document.querySelector('#tPicStation tbody');
+  if (tbody) {
+    tbody.innerHTML = summary.map((g, idx) => {
+      const avgRcvd = (g.rcvdSum / Math.max(1, g.qty)).toFixed(1);
+      const avgSt = (g.agingSum / Math.max(1, g.qty)).toFixed(1);
+      const rcvdPill = g.maxRcvd > 30 ? 'crit' : (g.maxRcvd > 14 ? 'open' : 'shipped');
+      const stPill = g.maxAging > 30 ? 'crit' : (g.maxAging > 14 ? 'open' : 'shipped');
+      return `
+        <tr data-ps-idx="${idx}" style="cursor:pointer;">
+          <td>${escapeHtml(g.station)}</td>
+          <td><strong>${escapeHtml(g.pic)}</strong></td>
+          <td>${g.rmaSet.size}</td>
+          <td>${g.qty}</td>
+          <td>${avgRcvd}d</td>
+          <td><span class="pill ${rcvdPill}">${g.maxRcvd}d</span></td>
+          <td>${avgSt}d</td>
+          <td><span class="pill ${stPill}">${g.maxAging}d</span></td>
+          <td>${escapeHtml(g.latestRemarks)}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="9">Tidak ada Open WIP di luar Packing pada filter aktif</td></tr>';
+
+    tbody.querySelectorAll('tr[data-ps-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const g = summary[Number(tr.getAttribute('data-ps-idx'))];
+        if (!g) return;
+        openDetailModal(`WIP Aging: ${g.station} — ${g.pic} (Excl. Packing)`, g.items, g.station);
+      });
+    });
+  }
+
+  const top = summary.slice(0, 15);
+  upsertChart('picStation', 'cPicStation', 'wrapPicStation', {
+    type: 'bar',
+    data: {
+      labels: top.map(g => `${g.station} - ${g.pic}`),
+      datasets: [
+        { label: 'Max Rcvd Aging (Days)', data: top.map(g => g.maxRcvd), backgroundColor: '#60a5fa', borderRadius: 4 },
+        { label: 'Max Station Aging (Days)', data: top.map(g => g.maxAging), backgroundColor: '#fb7185', borderRadius: 4 },
+        { label: 'Avg Station Aging (Days)', data: top.map(g => Number((g.agingSum / Math.max(1, g.qty)).toFixed(1))), backgroundColor: '#fbbf24', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#9fb0d6', maxRotation: 35 } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6' } }
+      }
+    }
+  }, (label) => {
+    const g = top.find(x => `${x.station} - ${x.pic}` === label);
+    if (g) openDetailModal(`WIP Aging: ${g.station} — ${g.pic} (Excl. Packing)`, g.items, g.station);
+  });
+}
+
+function exportPicStationExcel() {
+  const wipRows = getPicStationWipRows(getFilteredData());
+  const summary = buildPicStationSummary(wipRows);
+  if (!summary.length) {
+    showAlert('Tidak ada data WIP per Station & PIC (excl. Packing) pada filter aktif untuk diexport.');
+    return;
+  }
+
+  const sheet1Rows = summary.map(g => ({
+    'Station (Remarks)': g.station,
+    'PIC': g.pic,
+    'RMA Cases': g.rmaSet.size,
+    'QTY Board': g.qty,
+    'Avg Aging Since Receive (Days)': Number((g.rcvdSum / Math.max(1, g.qty)).toFixed(1)),
+    'Max Aging Since Receive (Days)': g.maxRcvd,
+    'Avg Aging in Station (Days)': Number((g.agingSum / Math.max(1, g.qty)).toFixed(1)),
+    'Max Aging in Station (Days)': g.maxAging,
+    'Latest Remarks': g.latestRemarks
+  }));
+
+  const sheet2Rows = wipRows
+    .slice()
+    .sort((a, b) => Number(b._rcvdAging || 0) - Number(a._rcvdAging || 0) || Number(b._wipAging || 0) - Number(a._wipAging || 0))
+    .map(it => ({
+      'QTY Board': 1,
+      'RMA Number': it['RMA Number'] || '',
+      'Part Number': it['Part Number'] || '',
+      'Serial Number': it['Serial Number'] || '',
+      'Customer Failure Symptom': it['Customer Failure Symptom'] || '',
+      'Store Recvd From Cust': it._rcvdDate || it['Received Date'] || '',
+      'Aging Since Receive (Days)': Number(it._rcvdAging || 0),
+      'QC RMA Verification': it['QC RMA Visual Result'] || '',
+      'Station (Remarks)': it._wipStation || '',
+      'Remarks': it['Remarks'] || '',
+      'Remarks Ref Date': it._hasRemarksDate ? it._wipRefDate : '',
+      'Remarks Ref Source': it._wipRefSource || '',
+      'Aging in Station (Days)': Number(it._wipAging || 0),
+      'PIC': it.PIC || ''
+    }));
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (window.XLSX && XLSX.utils && XLSX.writeFile) {
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.json_to_sheet(sheet1Rows);
+    const ws2 = XLSX.utils.json_to_sheet(sheet2Rows);
+    XLSX.utils.book_append_sheet(wb, ws1, 'WIP_Station_PIC_Summary');
+    XLSX.utils.book_append_sheet(wb, ws2, 'WIP_Detail_Remarks');
+    XLSX.writeFile(wb, `wip_aging_station_pic_excl_packing_${stamp}.xlsx`);
+  } else {
+    const toCsv = (arr) => {
+      if (!arr.length) return '';
+      const cols = Object.keys(arr[0]);
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      return [cols.map(esc).join(',')].concat(arr.map(r => cols.map(c => esc(r[c])).join(','))).join('\n');
+    };
+    const dl = (filename, content) => {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    dl(`wip_station_pic_sheet1_summary_${stamp}.csv`, toCsv(sheet1Rows));
+    setTimeout(() => dl(`wip_station_pic_sheet2_detail_${stamp}.csv`, toCsv(sheet2Rows)), 180);
+    showAlert('Info: Library XLSX offline/terblokir, sehingga diexport sebagai 2 file CSV.');
+  }
+}
+
+document.getElementById('btnExportPicStationXlsx')?.addEventListener('click', exportPicStationExcel);
+
+// Init
+rawData = EMBEDDED_DATA.map(normalizeRecord);
+populateFilters();
+renderAll();
+if (!window.__CDN_STATUS__.xlsx || !window.__CDN_STATUS__.chart) {
+  showAlert('Info: Beberapa library CDN terblokir/offline di laptop ini. CSV upload & tabel tetap berjalan; bila ingin grafik Chart.js & Excel .xlsx offline, letakkan xlsx.full.min.js dan chart.umd.min.js di folder yang sama.');
+}
+</script>
+
+
+
+</body>
+</html>
