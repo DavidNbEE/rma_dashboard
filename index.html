@@ -162,6 +162,173 @@
     padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; cursor: pointer;
   }
   .btn-export-chart:hover { border-color: var(--accent); color: #dbeafe; }
+
+  /* === MODERN WEBSITE EFFECTS (Glassmorphism, Ambient Glow, Animations, Hover Lift) === */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes orbFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(24px, -18px) scale(1.06); }
+  }
+  @keyframes modalPop {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes shimmerBorder {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background:
+      radial-gradient(900px 500px at 12% 8%, rgba(78, 168, 255, 0.14), transparent 60%),
+      radial-gradient(800px 460px at 88% 12%, rgba(45, 212, 191, 0.12), transparent 60%),
+      radial-gradient(700px 420px at 50% 95%, rgba(167, 139, 250, 0.10), transparent 65%),
+      var(--bg);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+
+  /* Subtle floating ambient glow layer */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -10%;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 20% 25%, rgba(37, 99, 235, 0.10), transparent 32%),
+      radial-gradient(circle at 80% 70%, rgba(45, 212, 191, 0.08), transparent 30%);
+    animation: orbFloat 16s ease-in-out infinite;
+    filter: blur(28px);
+  }
+
+  /* Custom sleek scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(11, 16, 32, 0.6); }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(159, 176, 214, 0.25);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(78, 168, 255, 0.55); }
+
+  /* Glassmorphic sticky header */
+  header {
+    background: rgba(18, 25, 48, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+    transition: box-shadow 0.25s ease, background 0.25s ease;
+  }
+  header h1 {
+    background: linear-gradient(90deg, #e8eefc, #7dd3fc, #2dd4bf, #e8eefc);
+    background-size: 250% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmerBorder 9s ease infinite;
+  }
+
+  /* Cards & KPIs with glass effect, lift, and glow */
+  .card, .kpi {
+    background: rgba(18, 25, 48, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+    transition: transform 0.22s cubic-bezier(.22,.61,.36,1), border-color 0.22s ease, box-shadow 0.22s ease;
+    animation: fadeSlideUp 0.45s ease both;
+  }
+  .card:hover {
+    border-color: rgba(78, 168, 255, 0.34);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), 0 0 18px rgba(78, 168, 255, 0.10);
+  }
+  .kpi {
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -120%;
+    width: 60%; height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.06), transparent);
+    transition: left 0.55s ease;
+    pointer-events: none;
+  }
+  .kpi:hover {
+    transform: translateY(-4px);
+    border-color: rgba(45, 212, 191, 0.42);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35), 0 0 16px rgba(45, 212, 191, 0.12);
+  }
+  .kpi:hover::after { left: 140%; }
+
+  /* Interactive YoY summary cards */
+  .yoy-kpi-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .yoy-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+    filter: brightness(1.06);
+  }
+
+  /* Buttons, selects, and search inputs */
+  select, button, label.btn, .search {
+    transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  select:hover, button:hover, label.btn:hover {
+    border-color: rgba(78, 168, 255, 0.5);
+    box-shadow: 0 0 12px rgba(78, 168, 255, 0.16);
+  }
+  button:active, label.btn:active {
+    transform: scale(0.96);
+  }
+  button.primary:hover, label.btn.primary:hover {
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+  }
+  .search:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(78, 168, 255, 0.20);
+  }
+
+  /* Table row smooth hover */
+  tbody tr {
+    transition: background 0.15s ease;
+  }
+  tbody tr:hover {
+    background: rgba(78, 168, 255, 0.08);
+  }
+
+  /* Modal entrance animation */
+  dialog.modal-dialog[open] .modal {
+    animation: modalPop 0.24s cubic-bezier(.22,.61,.36,1) both;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 32px rgba(78, 168, 255, 0.14);
+  }
+
+  /* Stagger animation delays for KPIs */
+  #kpiGrid .kpi:nth-child(1) { animation-delay: 0.03s; }
+  #kpiGrid .kpi:nth-child(2) { animation-delay: 0.07s; }
+  #kpiGrid .kpi:nth-child(3) { animation-delay: 0.11s; }
+  #kpiGrid .kpi:nth-child(4) { animation-delay: 0.15s; }
+  #kpiGrid .kpi:nth-child(5) { animation-delay: 0.19s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media print {
+    body::before { display: none !important; }
+    .card, .kpi, header { backdrop-filter: none !important; box-shadow: none !important; animation: none !important; }
+  }
+
 </style>
 </head>
 <body>
@@ -399,17 +566,6 @@
 
 <script>
 const PN_CATEGORY_RULES = [
-  { prefix: 'CE9910-0000-3124', category: 'Main Controller / PBA' },
-  { prefix: 'CE9910-0000-A002', category: 'Main Controller / PBA' },
-  { prefix: 'CE9910-0000-7620', category: 'Main Controller / PBA' },
-  { prefix: 'CE9910-0000-4088', category: 'Main Controller / PBA' },
-  { prefix: 'CE9910-0000-8370', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-3134', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-9241', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-8391', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-3589', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-2836', category: 'CE Controller Assembly' },
-  { prefix: 'CE9910-0000-3438', category: 'CE Controller Assembly' }
 ];
 
 const MONTH_NAMES = [
@@ -418,16 +574,6 @@ const MONTH_NAMES = [
 ];
 
 const EMBEDDED_DATA = [
-  {"RMA Number": 41281, "CRR Number": "DMR#114309", "Part Number": "CE9910-0000-3124R-G", "Customer PN": "1070108480-01 LSA (RoHS)", "Serial Number": "3525490040", "Production Date Code (YYWW)": 2549, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 11, "Aging Bucket": "8-14 Days", "Month": "December", "Month No": 12, "Year": 2026, "PIC": "ANDY", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Error Code: 18525", "Received Date": "2026-12-11", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41285, "CRR Number": "DMR#114330", "Part Number": "CE9910-0000-3124R-G", "Customer PN": "1070108480-01 LSA (RoHS)", "Serial Number": "3525490003", "Production Date Code (YYWW)": 2549, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 11, "Aging Bucket": "8-14 Days", "Month": "December", "Month No": 12, "Year": 2026, "PIC": "ANDY", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Diagnostic test for A3 Finisher Output Motor failed", "Received Date": "2026-12-11", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41060, "CRR Number": "DMR#114559", "Part Number": "CE9910-0000-A002R-G", "Customer PN": "1070131438-01", "Serial Number": "3526250016", "Production Date Code (YYWW)": 2625, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Test Verification", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "SOBUR", "QC RMA Visual Result": "LEAD LIFTED LOC: D301", "Test Verification Result": "FAIL FCT TEST", "Customer Failure Symptom": "ENGINE_IDLE Failed", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41061, "CRR Number": "DMR#114560", "Part Number": "CE9910-0000-7620R-G", "Customer PN": "1070100815-03", "Serial Number": "3526250084", "Production Date Code (YYWW)": 2625, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "ICT", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "NURLIANA", "QC RMA Visual Result": "LEAD LIFTED LOC: D204", "Test Verification Result": "FAIL ICT TEST, D204", "Customer Failure Symptom": "Cut length media roll 1 error", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41062, "CRR Number": "DMR#114561", "Part Number": "CE9910-0000-4088R-G", "Customer PN": "1060121976-03", "Serial Number": "3526190060", "Production Date Code (YYWW)": 2619, "Category": "Main Controller / PBA", "Case Type": "RMA", "Status": "Open", "Current Station": "Packing", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "NDF", "Test Verification Result": "PASS AFTER REPROGRAM SAMBA", "Customer Failure Symptom": "Engine fail during power up", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": "2026-12-06"},
-  {"RMA Number": 41063, "CRR Number": "DMR#114563", "Part Number": "CE9910-0000-8370R-G", "Customer PN": "1070117810-02", "Serial Number": "3525460044", "Production Date Code (YYWW)": 2546, "Category": "CE Controller Assembly", "Case Type": "RMA", "Status": "Open", "Current Station": "FQA1", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "AINI", "QC RMA Visual Result": "NDF", "Test Verification Result": "FAIL ICT TEST", "Customer Failure Symptom": "Error Code: 2250435", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41278, "CRR Number": "COMPLAINT#200349048", "Part Number": "CE9910-0000-9241A-G", "Customer PN": "4120049939-005", "Serial Number": "3525100017", "Production Date Code (YYWW)": 2510, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Debug ICT", "Aging": 25, "Aging Bucket": "22-30 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "AGUS", "QC RMA Visual Result": "UPGRADE ECN#22386", "Test Verification Result": "", "Customer Failure Symptom": "Defective function", "Received Date": "2026-11-27", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41102, "CRR Number": "", "Part Number": "CE9910-0000-3589A-G", "Customer PN": "1070025988-01", "Serial Number": "3510240840", "Production Date Code (YYWW)": 0, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Packing", "Aging": 41, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "NDF", "Test Verification Result": "", "Customer Failure Symptom": "Upgrade PBA 1060072876 to 1070025988", "Received Date": "2026-11-11", "Shipment Date": "", "Packing Date": "2026-12-10"},
-  {"RMA Number": 41101, "CRR Number": "", "Part Number": "CE9910-0000-2836A-G", "Customer PN": "1060013590-10", "Serial Number": "3511250014", "Production Date Code (YYWW)": 0, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "FCT", "Aging": 46, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "ZULIANI", "QC RMA Visual Result": "IMPLEMENT ECN#16336", "Test Verification Result": "", "Customer Failure Symptom": "Replace electrolytic capacitors", "Received Date": "2026-11-06", "Shipment Date": "", "Packing Date": ""},
-  {"RMA Number": 41103, "CRR Number": "", "Part Number": "CE9910-0000-3438A-G", "Customer PN": "1060025008-06", "Serial Number": "3522260120", "Production Date Code (YYWW)": 2226, "Category": "CE Controller Assembly", "Case Type": "ASR", "Status": "Open", "Current Station": "Packing", "Aging": 41, "Aging Bucket": "30-60 Days", "Month": "November", "Month No": 11, "Year": 2026, "PIC": "EKO", "QC RMA Visual Result": "PCB DIRTY", "Test Verification Result": "", "Customer Failure Symptom": "Replace damaged connector", "Received Date": "2026-11-11", "Shipment Date": "", "Packing Date": "2026-12-08"}
 ];
 
 let rawData = [];
@@ -1050,6 +1196,22 @@ function upsertChart(key, canvasId, wrapId, config, onSliceClick) {
     delete charts[key];
   }
   config.options = config.options || {};
+  // Ensure extra top padding so inline data labels above the tallest bars/points are never clipped
+  if (config.type === 'bar' || config.type === 'line') {
+    config.options.layout = config.options.layout || {};
+    const curPad = config.options.layout.padding;
+    if (typeof curPad === 'number') {
+      config.options.layout.padding = { top: Math.max(curPad, 26), right: curPad, bottom: curPad, left: curPad };
+    } else {
+      config.options.layout.padding = Object.assign({ top: 26, right: 8, bottom: 0, left: 0 }, curPad || {});
+      if ((config.options.layout.padding.top || 0) < 26) config.options.layout.padding.top = 26;
+    }
+    config.options.scales = config.options.scales || {};
+    config.options.scales.y = Object.assign({}, config.options.scales.y || {});
+    if (config.options.scales.y.grace === undefined && !config.options.scales.y.stacked) {
+      config.options.scales.y.grace = '12%';
+    }
+  }
   config.options.onClick = (evt, elements, chart) => {
     if (!elements || !elements.length || !onSliceClick) return;
     const el = elements[0];
