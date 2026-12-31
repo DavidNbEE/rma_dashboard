@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGVhNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzJkZDRiZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cGF0aCBkPSJNMTYgMzhoOGw1LTE0IDcgMjIgNS0xMGg3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjIwIiByPSI0LjUiIGZpbGw9IiNmYmJmMjQiLz4KPC9zdmc+" />
 <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGVhNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzJkZDRiZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cGF0aCBkPSJNMTYgMzhoOGw1LTE0IDcgMjIgNS0xMGg3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjIwIiByPSI0LjUiIGZpbGw9IiNmYmJmMjQiLz4KPC9zdmc+" />
-<title>RMA &amp; ASR Operations Dashboard</title>
+<title>RMA &amp; ASR Operations Dashboard by David</title>
 <script>
   // Safe loader for CDNs (handles blocked CDN / tracking prevention on corporate laptops)
   window.__CDN_STATUS__ = { xlsx: false, chart: false };
@@ -420,6 +420,29 @@
   .dppm-status-pill.ok { background: rgba(52,211,153,0.16); color: var(--ok); border: 1px solid rgba(52,211,153,0.35); }
   .dppm-status-pill.over { background: rgba(251,113,133,0.18); color: var(--danger); border: 1px solid rgba(251,113,133,0.4); }
   .dppm-status-pill.idle { background: rgba(159,176,214,0.14); color: var(--muted); border: 1px solid rgba(159,176,214,0.25); }
+  .shipped-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .shipped-kpi {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .shipped-kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .shipped-kpi .val { font-size: 21px; font-weight: 700; margin-top: 3px; }
+  .shipped-kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .shipped-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
 
 
 </style>
@@ -427,7 +450,7 @@
 <body>
 <header>
   <div>
-    <h1 style="display:flex;align-items:center;gap:10px;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGVhNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzJkZDRiZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cGF0aCBkPSJNMTYgMzhoOGw1LTE0IDcgMjIgNS0xMGg3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjIwIiByPSI0LjUiIGZpbGw9IiNmYmJmMjQiLz4KPC9zdmc+" alt="" width="24" height="24" style="border-radius:7px;box-shadow:0 0 12px rgba(45,212,191,0.35);" /><span>RMA &amp; ASR Operations Dashboard by David Nababan and GEMINI AI</span></h1>
+    <h1 style="display:flex;align-items:center;gap:10px;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMjU2M2ViIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iNTUlIiBzdG9wLWNvbG9yPSIjMGVhNWU5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzJkZDRiZiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTYiIGZpbGw9InVybCgjZykiLz4KICA8cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iNTYiIGhlaWdodD0iNTYiIHJ4PSIxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cGF0aCBkPSJNMTYgMzhoOGw1LTE0IDcgMjIgNS0xMGg3IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNC4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSI0OCIgY3k9IjIwIiByPSI0LjUiIGZpbGw9IiNmYmJmMjQiLz4KPC9zdmc+" alt="" width="24" height="24" style="border-radius:7px;box-shadow:0 0 12px rgba(45,212,191,0.35);" /><span>RMA &amp; ASR Operations Dashboard by David and GEMINI AI</span></h1>
     <div class="sub" id="subtitle">Auto-mapped Category from Part Number • Yearly, YTD &amp; Monthly View</div>
   </div>
   <div class="toolbar">
@@ -556,6 +579,61 @@
     <div id="wrapDppmMonthly"><canvas id="cDppmMonthly" height="110"></canvas></div>
 
     <div class="dppm-summary-row" id="dppmYearlySummary"></div>
+  </div>
+
+  <div class="card" id="shippedAgingCard" style="margin-bottom:14px;">
+    <h3>
+      <span>Shipped RMA &amp; ASR Aging Analysis (Selesai / Terkirim)</span>
+      <span class="card-actions">
+        <span class="badge" id="shippedAgingBadge">0 Shipped</span>
+        <button type="button" class="btn-export-chart" data-chart-key="shippedBucket" data-slug="shipped_aging_distribution">Export Dist PNG</button>
+        <button type="button" class="btn-export-chart" data-chart-key="shippedTop" data-slug="top_shipped_aging">Export Top PNG</button>
+      </span>
+    </h3>
+
+    <div class="shipped-filter-row">
+      <select id="shipCaseFilter">
+        <option value="ALL">Case: RMA + ASR</option>
+        <option value="RMA">RMA Only</option>
+        <option value="ASR">ASR Only</option>
+      </select>
+      <select id="shipTopN">
+        <option value="10">Top 10 Aging</option>
+        <option value="15">Top 15 Aging</option>
+        <option value="25">Top 25 Aging</option>
+      </select>
+      <input class="search" id="shipSearchBox" placeholder="Filter RMA, PN, SN, PIC, Station..." style="width:260px;" />
+    </div>
+
+    <div class="shipped-kpi-grid" id="shippedKpiGrid"></div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start;margin-bottom:14px;">
+      <div id="wrapShippedBucket"><canvas id="cShippedBucket" height="190"></canvas></div>
+      <div id="wrapShippedTop"><canvas id="cShippedTop" height="190"></canvas></div>
+    </div>
+
+    <div class="table-wrap" style="max-height:320px;">
+      <table id="tShippedTop">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>RMA / Case</th>
+            <th>Type</th>
+            <th>Part Number</th>
+            <th>Category</th>
+            <th>Serial No</th>
+            <th>Station</th>
+            <th>PIC</th>
+            <th>Received</th>
+            <th>Shipped Date</th>
+            <th>Aging (Days)</th>
+            <th>Bucket</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="note">Aging dihitung dari <strong>Shipment Date − Received Date</strong> khusus record berstatus <strong>Shipped</strong> (fallback ke kolom <em>Aging</em> jika salah satu tanggal kosong). Klik bar grafik atau baris tabel untuk membuka modal detail.</div>
   </div>
 
   <div class="card" style="margin-bottom:14px;">
@@ -822,6 +900,33 @@ function normalizeRecord(row) {
     'Customer Failure Symptom': cleanText(row['Customer Failure Symptom'] ?? ''),
     'Remarks': cleanText(row['Remarks'] ?? ''),
     'Received Date': recDate ? recDate.toISOString().slice(0, 10) : cleanText(row['Received Date'] ?? ''),
+    'Shipment Date': (() => {
+      const getLatestDateFromRowShip = (r) => {
+        const candidates = [];
+        const addVal = (v) => {
+          if (v === null || v === undefined || String(v).trim() === '') return;
+          const dDirect = parseDateSafe(v);
+          if (dDirect) { candidates.push(dDirect); return; }
+          const extracted = (typeof extractAllDatesFromText === 'function') ? extractAllDatesFromText(String(v)) : [];
+          for (const d of extracted) candidates.push(d);
+        };
+        const keys = Object.keys(r || {});
+        for (const k of keys) {
+          const kl = String(k).toLowerCase().trim();
+          if (/(ship|shipment|shipped|dispatch|delivery|awb|out\s*date)/.test(kl) && !/total|qty|count|status|aging|bucket|board|no|number|cost|id/.test(kl)) {
+            addVal(r[k]);
+          }
+        }
+        if (!candidates.length) return '';
+        candidates.sort((a, b) => b.getTime() - a.getTime());
+        return candidates[0].toISOString().slice(0, 10);
+      };
+      return getLatestDateFromRowShip(row);
+    })(),
+    'Packing Date': (() => {
+      const pd = parseDateSafe(row['Packing Date'] ?? row['Packing_Date'] ?? '');
+      return pd ? pd.toISOString().slice(0, 10) : cleanText(row['Packing Date'] ?? row['Packing_Date'] ?? '');
+    })(),
     '_stationCols': Object.fromEntries(
       Object.entries(row || {})
         .filter(([k, v]) => {
@@ -1626,6 +1731,7 @@ function renderAll() {
     renderCharts(filtered);
     renderTables(filtered);
     if (typeof renderDppmDashboard === 'function') renderDppmDashboard();
+    if (typeof renderShippedAgingDashboard === 'function') renderShippedAgingDashboard(filtered);
     const badge = document.getElementById('searchMatchBadge');
     if (badge) {
       const q = (document.getElementById('mainSearchBox')?.value || document.getElementById('searchBox')?.value || '').trim();
@@ -1961,7 +2067,9 @@ const CHART_TITLES = {
   aging: 'Aging Bucket (Open Items Focus)',
   month: 'Monthly Volume & Open Trend',
   caseUnique: 'Unique RMA vs ASR Case Count (Distinct Case ID)',
-  picStation: 'PIC per Station & Aging Watch (Exclude Packing)'
+  picStation: 'PIC per Station & Aging Watch (Exclude Packing)',
+  shippedBucket: 'Shipped RMA & ASR Aging Distribution',
+  shippedTop: 'Top Aging Shipped RMA & ASR'
 };
 
 function getActiveFilterSummary() {
@@ -2073,6 +2181,8 @@ if (btnExportAllCharts) {
       ['month', 'monthly_volume_trend'],
       ['caseUnique', 'unique_rma_asr_cases'],
       ['picStation', 'pic_per_station_aging'],
+      ['shippedBucket', 'shipped_aging_distribution'],
+      ['shippedTop', 'top_shipped_aging'],
     ];
     let delay = 0;
     for (const [k, slug] of keys) {
@@ -2914,6 +3024,184 @@ document.getElementById('btnDppmClearMonth')?.addEventListener('click', () => {
     renderDppmDashboard();
   }
 });
+
+
+function computeShippedTurnaround(r) {
+  const parseBestDate = (val) => {
+    const d = parseDateSafe(val);
+    if (d) return d;
+    if (typeof extractAllDatesFromText === 'function') {
+      const list = extractAllDatesFromText(String(val || ''));
+      if (list.length) {
+        list.sort((a, b) => b.getTime() - a.getTime());
+        return list[0];
+      }
+    }
+    return null;
+  };
+  const rec = parseBestDate(r['Received Date']);
+  const ship = parseBestDate(r['Shipment Date']);
+  if (rec && ship) {
+    const diff = Math.round((ship.getTime() - rec.getTime()) / 86400000);
+    return { days: Math.max(0, diff), isCalculated: true };
+  }
+  const fallback = Number(r.Aging);
+  return { days: Number.isFinite(fallback) && fallback >= 0 ? fallback : 0, isCalculated: false };
+}
+
+function renderShippedAgingDashboard(rows) {
+  const caseSel = document.getElementById('shipCaseFilter')?.value || 'ALL';
+  const topN = Math.max(5, Number(document.getElementById('shipTopN')?.value) || 10);
+  const q = (document.getElementById('shipSearchBox')?.value || '').trim().toLowerCase();
+
+  let shippedRows = (rows || []).filter(r => r.Status === 'Shipped');
+  if (caseSel !== 'ALL') shippedRows = shippedRows.filter(r => r['Case Type'] === caseSel);
+  if (q) {
+    shippedRows = shippedRows.filter(r => {
+      const hay = [
+        r['RMA Number'], r['Case Type'], r['Part Number'], r.Category,
+        r['Serial Number'], r['Current Station'], r.PIC, r['Received Date'], r['Shipment Date']
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  // Attach turnaround aging = Shipment Date - Received Date
+  shippedRows = shippedRows.map(r => {
+    const t = computeShippedTurnaround(r);
+    return Object.assign({}, r, {
+      _shipAging: t.days,
+      _shipBucket: computeAgingBucket(t.days),
+      _shipCalc: t.isCalculated
+    });
+  });
+
+  const agings = shippedRows.map(r => r._shipAging).sort((a, b) => a - b);
+  const count = agings.length;
+  const avg = count ? (agings.reduce((a, b) => a + b, 0) / count).toFixed(1) : '0.0';
+  const median = count
+    ? (count % 2 === 1 ? agings[Math.floor(count / 2)] : ((agings[count / 2 - 1] + agings[count / 2]) / 2).toFixed(1))
+    : '0.0';
+  const maxAg = count ? agings[count - 1] : 0;
+  const minAg = count ? agings[0] : 0;
+  const over30 = agings.filter(v => v > 30).length;
+
+  const badge = document.getElementById('shippedAgingBadge');
+  if (badge) badge.textContent = `${count} Shipped • Avg ${avg}d • Max ${maxAg}d`;
+
+  const kpiGrid = document.getElementById('shippedKpiGrid');
+  if (kpiGrid) {
+    const rmaShip = shippedRows.filter(r => r['Case Type'] === 'RMA').length;
+    const asrShip = shippedRows.filter(r => r['Case Type'] === 'ASR').length;
+    kpiGrid.innerHTML = [
+      { lbl: 'Total Shipped', val: count, sub: `RMA: ${rmaShip} • ASR: ${asrShip}`, col: '#34d399' },
+      { lbl: 'Avg Turnaround', val: `${avg}d`, sub: `Min: ${minAg}d (Ship - Recv)`, col: '#4ea8ff' },
+      { lbl: 'Median Turnaround', val: `${median}d`, sub: '50th percentile', col: '#2dd4bf' },
+      { lbl: 'Max Turnaround', val: `${maxAg}d`, sub: 'Longest to ship', col: '#fb7185' },
+      { lbl: '>30 Days Shipped', val: over30, sub: count ? `${((over30 / count) * 100).toFixed(1)}% of shipped` : '0.0%', col: '#fbbf24' }
+    ].map(k => `
+      <div class="shipped-kpi" style="border-left:4px solid ${k.col};">
+        <div class="lbl">${escapeHtml(k.lbl)}</div>
+        <div class="val">${escapeHtml(k.val)}</div>
+        <div class="sub">${escapeHtml(k.sub)}</div>
+      </div>
+    `).join('');
+  }
+
+  const buckets = ['0-7 Days', '8-14 Days', '15-21 Days', '22-30 Days', '30-60 Days', '>60 Days', 'Unknown'];
+  const bucketCounts = buckets.map(b => shippedRows.filter(r => r._shipBucket === b).length);
+
+  upsertChart('shippedBucket', 'cShippedBucket', 'wrapShippedBucket', {
+    type: 'bar',
+    data: {
+      labels: buckets,
+      datasets: [{
+        label: 'Shipped Qty',
+        data: bucketCounts,
+        backgroundColor: ['#34d399', '#2dd4bf', '#38bdf8', '#fbbf24', '#fb923c', '#fb7185', '#94a3b8'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#9fb0d6' } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6', precision: 0 } }
+      }
+    }
+  }, (label) => {
+    const matched = shippedRows.filter(r => r._shipBucket === label);
+    openDetailModal(`Shipped Aging Bucket: ${label}`, matched, 'ALL');
+  });
+
+  const sortedTop = shippedRows
+    .slice()
+    .sort((a, b) => b._shipAging - a._shipAging || String(a['RMA Number']).localeCompare(String(b['RMA Number'])));
+  const topRows = sortedTop.slice(0, topN);
+
+  upsertChart('shippedTop', 'cShippedTop', 'wrapShippedTop', {
+    type: 'bar',
+    data: {
+      labels: topRows.map(r => `${r['RMA Number'] || 'N/A'} (${r['Serial Number'] || '-'})`),
+      datasets: [{
+        label: 'Turnaround (Days)',
+        data: topRows.map(r => r._shipAging),
+        backgroundColor: topRows.map(r => r._shipAging > 30 ? '#fb7185' : '#4ea8ff'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#9fb0d6', maxRotation: 35 } },
+        y: { beginAtZero: true, ticks: { color: '#9fb0d6' } }
+      }
+    }
+  }, (label, _ds, idx) => {
+    const item = topRows[idx];
+    if (item) openDetailModal(`Shipped Detail: ${item['RMA Number']} — ${item['Serial Number']}`, [item], 'ALL');
+  });
+
+  const tbody = document.querySelector('#tShippedTop tbody');
+  if (tbody) {
+    tbody.innerHTML = topRows.map((r, i) => {
+      const ag = r._shipAging;
+      const bkt = r._shipBucket;
+      const pillCls = ag > 30 ? 'crit' : (ag > 14 ? 'open' : 'shipped');
+      const calcTag = r._shipCalc ? '' : ' <span title="Fallback ke kolom Aging (tanggal tidak lengkap)" style="color:var(--muted);font-size:10px;">*</span>';
+      return `
+        <tr data-ship-idx="${i}" style="cursor:pointer;">
+          <td><strong>${i + 1}</strong></td>
+          <td><strong>${escapeHtml(r['RMA Number'])}</strong></td>
+          <td>${escapeHtml(r['Case Type'])}</td>
+          <td>${escapeHtml(r['Part Number'])}</td>
+          <td>${escapeHtml(r.Category)}</td>
+          <td>${escapeHtml(r['Serial Number'] || '-')}</td>
+          <td>${escapeHtml(r['Current Station'])}</td>
+          <td>${escapeHtml(r.PIC)}</td>
+          <td>${escapeHtml(r['Received Date'] || '-')}</td>
+          <td>${escapeHtml(r['Shipment Date'] || '-')}</td>
+          <td><span class="pill ${pillCls}">${ag}d</span>${calcTag}</td>
+          <td>${escapeHtml(bkt)}</td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="12">Tidak ada data Shipped pada filter aktif</td></tr>';
+
+    tbody.querySelectorAll('tr[data-ship-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const item = topRows[Number(tr.getAttribute('data-ship-idx'))];
+        if (item) openDetailModal(`Shipped Detail: ${item['RMA Number']} — ${item['Serial Number']}`, [item], 'ALL');
+      });
+    });
+  }
+}
+
+['shipCaseFilter', 'shipTopN'].forEach(id => {
+  document.getElementById(id)?.addEventListener('change', () => renderShippedAgingDashboard(getFilteredData()));
+});
+document.getElementById('shipSearchBox')?.addEventListener('input', () => renderShippedAgingDashboard(getFilteredData()));
 
 // Init
 rawData = EMBEDDED_DATA.map(normalizeRecord);
